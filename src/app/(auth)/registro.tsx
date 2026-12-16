@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Link, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -39,6 +40,13 @@ export default function RegistroScreen() {
       return;
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setErrorMessage('El formato del correo electrónico no es válido.');
+      setShowErrorModal(true);
+      return;
+    }
+
     if (password !== confirmPassword) {
       setErrorMessage('Las contraseñas no coinciden');
       setShowErrorModal(true);
@@ -56,19 +64,20 @@ export default function RegistroScreen() {
     setIsLoading(true);
     
     try {
-      const { error, user } = await signUp(email.trim(), password);
-      
+      const { error, user, session } = await signUp(email.trim(), password);
+
       if (error) {
         console.log('❌ Error de registro:', error);
         const errorMsg = getAuthErrorMessage(error);
-        
+
         setErrorMessage(errorMsg);
         setShowErrorModal(true);
-      } else if (user) {
+      } else if (session) {
         console.log('✅ Usuario registrado exitosamente');
-        // Si el registro es exitoso, ir directamente a selección de rol
-        // Ya no mostramos modal porque el usuario ya está logueado
         router.replace('/(auth)/seleccion-rol');
+      } else if (user) {
+        // Registro sin sesión activa (p. ej. confirmación de correo habilitada)
+        setShowSuccessModal(true);
       }
     } catch (error) {
       console.error('Error inesperado en registro:', error);
@@ -81,7 +90,7 @@ export default function RegistroScreen() {
 
   const handleContinue = () => {
     setShowSuccessModal(false);
-    router.replace('/(auth)/seleccion-rol');
+    router.replace('/(auth)/login');
   };
 
   const handleCloseError = () => {
@@ -202,8 +211,10 @@ export default function RegistroScreen() {
               disabled={isLoading || !email.trim() || !password.trim() || !confirmPassword.trim()}
             >
               {isLoading ? (
-                <Text style={styles.registerButtonText}>Creando cuenta...</Text>
-                //todo ---> meter un spinner
+                <>
+                  <ActivityIndicator size="small" color="#1a1a1a" style={{ marginRight: 8 }} />
+                  <Text style={styles.registerButtonText}>Creando cuenta...</Text>
+                </>
               ) : (
                 <>
                   <Text style={styles.registerButtonText}>Crear Cuenta</Text>
@@ -249,7 +260,7 @@ export default function RegistroScreen() {
               </View>
               <Text style={styles.modalTitle}>¡Cuenta Creada!</Text>
               <Text style={styles.modalMessage}>
-                Tu cuenta se ha creado exitosamente. Ahora puedes seleccionar tu rol en la liga.
+                Tu cuenta se ha creado exitosamente. Revisa tu correo electrónico para confirmarla y luego inicia sesión.
               </Text>
               <TouchableOpacity 
                 style={styles.modalButton}
