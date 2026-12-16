@@ -26,19 +26,19 @@ export const getAuthErrorMessage = (error: AuthError | any): string => {
   }
 
   // Errores de Límite y Red
-  if (message.includes('Too many requests') || message.includes('rate_limit') || message.includes('Email rate limit exceeded')) {
+  if (error.status === 429 || code.includes('rate_limit') || message.includes('Too many requests') || message.includes('rate_limit') || message.includes('Email rate limit exceeded')) {
     return 'Has realizado demasiados intentos. Por favor, espera unos minutos antes de volver a intentarlo.';
   }
-  if (message.includes('Network request failed')) {
+  if (message.includes('Network request failed') || message.includes('Failed to fetch') || message.includes('NetworkError')) {
     return 'Error de conexión. Por favor, verifica tu conexión a internet.';
   }
 
   // Errores Genéricos
-  if (code === '500' || code === '502' || code === '503' || code === '504') {
+  if (error.status >= 500) {
     return 'Error en el servidor. Por favor, inténtalo más tarde.';
   }
 
-  // Fallback para errores no manejados específicamente pero mostrando el mensaje original si es útil
-  console.log('Error de autenticación no manejado:', error);
-  return message || 'Ocurrió un error inesperado. Por favor, inténtalo de nuevo.';
+  // El mensaje original llega en inglés: se registra, pero no se muestra.
+  console.log('Error de autenticación no manejado:', code || message);
+  return 'No se pudo completar la operación. Por favor, inténtalo de nuevo.';
 };

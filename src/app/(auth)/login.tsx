@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Link, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -16,42 +15,65 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiagonalBlock } from '../../components/DiagonalBlock';
+import { FormMessage, FormMessageContent } from '../../components/FormMessage';
 import { Colors } from '../../constants/colors';
 import { Fonts } from '../../constants/fonts';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../providers/AuthProvider';
 import { getAuthErrorMessage } from '../../utils/authErrors';
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Devuelve el primer problema de los datos escritos, o null si se pueden enviar. */
+function getValidationError(email: string, password: string): string | null {
+  if (!email && !password) return 'Escribe tu correo y tu contraseña.';
+  if (!email) return 'Escribe tu correo electrónico.';
+  if (!EMAIL_PATTERN.test(email)) return 'El correo no es válido. Usa el formato nombre@dominio.com.';
+  if (!password) return 'Escribe tu contraseña.';
+  return null;
+}
+
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [message, setMessage] = useState<FormMessageContent | null>(null);
   
   const { signIn } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const isSubmitDisabled = isLoading || !email.trim() || !password.trim();
+
+  const showError = (text: string) => setMessage({ type: 'error', text });
+
+  // Al corregir los datos, el aviso anterior deja de ser válido.
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    setMessage(null);
+  };
+
+  const handlePasswordChange = (value: string) => {
+    setPassword(value);
+    setMessage(null);
+  };
 
   const handleLogin = async () => {
-    if (!email.trim() || !password.trim()) {
-      Alert.alert('Error', 'Por favor completa todos los campos');
+    if (isLoading) return;
+
+    const validationError = getValidationError(email.trim(), password);
+    if (validationError) {
+      showError(validationError);
       return;
     }
 
+    setMessage(null);
     setIsLoading(true);
     
     try {
-      console.log('🔐 Intentando login');
       const { error } = await signIn(email.trim(), password);
-      
+
       if (error) {
-        console.log(' Error de login:', error.message);
-        console.log(' Error completo:', error);
-        
-        const errorMessage = getAuthErrorMessage(error);
-        
-        Alert.alert('Error de Autenticación', errorMessage);
+        showError(getAuthErrorMessage(error));
       } else {
         console.log('✅ Login exitoso');
         
@@ -80,8 +102,8 @@ export default function LoginScreen() {
         }
       }
     } catch (error) {
-      console.log(' Error inesperado:', error);
-      Alert.alert('Error', 'Ocurrió un error inesperado. Inténtalo de nuevo.');
+      console.error('Error inesperado al iniciar sesión:', error);
+      showError(getAuthErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -89,21 +111,25 @@ export default function LoginScreen() {
 
   const handleForgotPassword = async () => {
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      Alert.alert('Recuperar contraseña', 'Ingresa tu correo electrónico primero para enviarte el enlace de recuperación.');
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      showError('Escribe un correo válido para enviarte el enlace de recuperación.');
       return;
     }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail);
-    if (error) {
-      Alert.alert('Error', getAuthErrorMessage(error));
-    } else {
-      Alert.alert('Correo enviado', 'Revisa tu bandeja de entrada para restablecer tu contraseña.');
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail);
+      if (error) {
+        showError(getAuthErrorMessage(error));
+        return;
+      }
+      setMessage({ type: 'success', text: 'Si hay una cuenta con ese correo, recibirás un enlace para restablecer la contraseña.' });
+    } catch (error) {
+      showError(getAuthErrorMessage(error));
     }
   };
 
   const handleSocialLogin = (provider: string) => {
-    Alert.alert('Próximamente', `El inicio de sesión con ${provider} estará disponible pronto.`);
+    setMessage({ type: 'info', text: `El inicio de sesión con ${provider} estará disponible pronto.` });
   };
 
   return (
@@ -139,7 +165,7 @@ export default function LoginScreen() {
                 placeholder="tu@correo.com"
                 placeholderTextColor={Colors.text.disabled}
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={handleEmailChange}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -155,7 +181,8 @@ export default function LoginScreen() {
                   placeholder="Tu contraseña"
                   placeholderTextColor={Colors.text.disabled}
                   value={password}
-                  onChangeText={setPassword}
+                  onChangeText={handlePasswordChange}
+                  onSubmitEditing={handleLogin}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                   accessibilityLabel="Contraseña"
@@ -178,10 +205,12 @@ export default function LoginScreen() {
               <Text style={styles.link}>¿Olvidaste tu contraseña?</Text>
             </TouchableOpacity>
 
+            {message && <FormMessage {...message} />}
+
             <TouchableOpacity
-              style={[styles.submit, isSubmitDisabled && styles.submitDisabled]}
+              style={[styles.submit, isLoading && styles.submitDisabled]}
               onPress={handleLogin}
-              disabled={isSubmitDisabled}
+              disabled={isLoading}
             >
               <Text style={styles.submitText}>
                 {isLoading ? 'Iniciando sesión...' : 'Entrar al campo'}
