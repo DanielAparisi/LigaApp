@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
@@ -27,7 +26,7 @@ interface Sede {
 const SEDES_DISPONIBLES: Sede[] = [
   {
     id: '1',
-    nombre: 'SedeGuadalajara',
+    nombre: 'Sede Guadalajara',
     descripcion: 'Liga de fútbol 7 en Guadalajara con los mejores equipos de la zona',
     total_equipos: 16,
     activa: true,
@@ -35,7 +34,7 @@ const SEDES_DISPONIBLES: Sede[] = [
   },
   {
     id: '2',
-    nombre: 'sede EL CASAR',
+    nombre: 'Sede El Casar',
     descripcion: 'Liga de fútbol 7 en El Casar con equipos locales y competición intensa',
     total_equipos: 12,
     activa: true,
@@ -49,8 +48,8 @@ export default function SedesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
-  const { session, role, signOut } = useAuth();
-  const router = useRouter();
+  const [selectedSede, setSelectedSede] = useState<Sede | null>(null);
+  const { role, signOut } = useAuth();
 
   // Cargar sedes
   const fetchSedes = async () => {
@@ -76,23 +75,23 @@ export default function SedesScreen() {
     fetchSedes();
   };
 
-  const handleSedePress = (sedeId: string) => {
-    router.push(`/(app)/sedes/${sedeId}`);
+  const handleSedePress = (sede: Sede) => {
+    setSelectedSede(sede);
   };
 
   const handleSignOut = () => {
     setShowSignOutModal(true);
   };
 
-  const confirmSignOut = () => {
-    signOut();
+  const confirmSignOut = async () => {
+    await signOut();
     setShowSignOutModal(false);
   };
 
   const renderSedeCard = ({ item }: { item: Sede }) => (
     <TouchableOpacity 
       style={styles.sedeCard}
-      onPress={() => handleSedePress(item.id)}
+      onPress={() => handleSedePress(item)}
       activeOpacity={0.8}
     >
       <View style={styles.sedeHeader}>
@@ -219,6 +218,15 @@ export default function SedesScreen() {
         confirmText="Cerrar Sesión"
         cancelText="Cancelar"
         type="danger"
+      />
+
+      <InfoModal
+        visible={!!selectedSede}
+        onClose={() => setSelectedSede(null)}
+        title={selectedSede?.nombre ?? 'Liga'}
+        message={`La sección de ${selectedSede?.nombre ?? 'esta liga'} estará disponible próximamente.`}
+        type="info"
+        buttonText="Entendido"
       />
     </>
   );
