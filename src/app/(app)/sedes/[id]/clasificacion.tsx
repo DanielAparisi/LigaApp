@@ -23,3 +23,155 @@
  * - FlatList o Table component
  * - Badge para posiciones especiales
  */
+
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React from 'react';
+import { FlatList, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomNav } from '../../../../components/BottomNav';
+import { Colors } from '../../../../constants/colors';
+import { Fonts } from '../../../../constants/fonts';
+
+interface Standing {
+  id: string;
+  team: string;
+  won: number;
+  drawn: number;
+  lost: number;
+}
+
+// Datos de ejemplo hasta que exista la consulta de clasificación.
+const SAMPLE_STANDINGS: Standing[] = [
+  [8, 1, 1], [7, 2, 1], [6, 2, 2], [6, 1, 3], [5, 1, 4],
+  [4, 2, 4], [3, 3, 4], [3, 1, 6], [2, 1, 7], [1, 0, 9],
+].map(([won, drawn, lost], index) => ({
+  id: String(index + 1),
+  team: `Equipo ${index + 1}`,
+  won,
+  drawn,
+  lost,
+}));
+
+const PLAYOFF_POSITIONS = 4;
+const BOTTOM_ZONE_SIZE = 2;
+const POINTS_PER_WIN = 3;
+
+export default function ClasificacionScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  const renderRow = ({ item, index }: { item: Standing; index: number }) => {
+    const position = index + 1;
+    const isLeader = position === 1;
+    const color = isLeader ? Colors.text.onPrimary : Colors.text.primary;
+    const isPlayoff = position <= PLAYOFF_POSITIONS;
+    const isBottom = position > SAMPLE_STANDINGS.length - BOTTOM_ZONE_SIZE;
+
+    return (
+      <View
+        style={[
+          styles.row,
+          position % 2 === 1 && styles.rowAlternate,
+          isPlayoff && styles.rowPlayoff,
+          isBottom && styles.rowBottom,
+          isLeader && styles.rowLeader,
+        ]}
+      >
+        <Text style={[styles.position, { color }]}>{position}</Text>
+        <Text style={[styles.team, { color }]} numberOfLines={1}>{item.team}</Text>
+        {[item.won + item.drawn + item.lost, item.won, item.drawn, item.lost].map((value, column) => (
+          <Text key={column} style={[styles.stat, { color }]}>{value}</Text>
+        ))}
+        <Text style={[styles.points, { color }]}>{item.won * POINTS_PER_WIN + item.drawn}</Text>
+      </View>
+    );
+  };
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={Colors.background.primary} />
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Volver">
+          <Ionicons name="arrow-back" size={24} color={Colors.text.onPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+          Clasi<Text style={styles.titleAccent}>ficación</Text>
+        </Text>
+        <Text style={styles.note}>Datos de ejemplo</Text>
+      </View>
+
+      <View style={styles.tableHead}>
+        <Text style={[styles.headCell, styles.position]}>#</Text>
+        <Text style={[styles.headCell, styles.team]}>Equipo</Text>
+        {['PJ', 'G', 'E', 'P'].map((label) => (
+          <Text key={label} style={[styles.headCell, styles.stat]}>{label}</Text>
+        ))}
+        <Text style={[styles.headCell, styles.points]}>Pts</Text>
+      </View>
+
+      <FlatList
+        data={SAMPLE_STANDINGS}
+        renderItem={renderRow}
+        keyExtractor={(item) => item.id}
+        ListFooterComponent={
+          <View style={styles.legend}>
+            <Text style={styles.note}>
+              <Text style={styles.titleAccent}>■</Text> 1–4 Play-off
+            </Text>
+            <Text style={styles.note}>
+              <Text style={styles.bottomMark}>■</Text> 9–10 Zona baja
+            </Text>
+          </View>
+        }
+      />
+
+      <BottomNav sedeId={id} active="tabla" />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: Colors.background.primary },
+  header: { paddingHorizontal: 18, paddingBottom: 14, gap: 8 },
+  backButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primary,
+  },
+  title: { fontFamily: Fonts.display, fontSize: 56, textTransform: 'uppercase', color: Colors.text.primary },
+  titleAccent: { color: Colors.primary },
+  bottomMark: { color: Colors.status.error },
+  note: { fontSize: 13, fontWeight: '600', color: Colors.text.secondary },
+  tableHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 10,
+    paddingBottom: 6,
+    borderLeftWidth: 6,
+    borderLeftColor: 'transparent',
+    borderBottomWidth: 3,
+    borderBottomColor: Colors.primary,
+  },
+  headCell: { fontFamily: Fonts.heading, fontSize: 15, textTransform: 'uppercase', color: Colors.text.secondary },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 46,
+    marginHorizontal: 10,
+    borderLeftWidth: 6,
+    borderLeftColor: 'transparent',
+  },
+  rowAlternate: { backgroundColor: Colors.background.secondary },
+  rowPlayoff: { borderLeftColor: Colors.primary },
+  rowBottom: { borderLeftColor: Colors.status.error },
+  rowLeader: { backgroundColor: Colors.primary, borderLeftColor: Colors.secondary },
+  position: { width: 40, textAlign: 'center', fontFamily: Fonts.display, fontSize: 22 },
+  team: { flex: 1, textAlign: 'left', fontFamily: Fonts.display, fontSize: 19, textTransform: 'uppercase' },
+  stat: { width: 30, textAlign: 'center', fontSize: 14, fontWeight: '600' },
+  points: { width: 42, textAlign: 'center', fontFamily: Fonts.display, fontSize: 22 },
+  legend: { flexDirection: 'row', gap: 20, padding: 18 },
+});

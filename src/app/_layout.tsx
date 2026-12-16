@@ -1,6 +1,13 @@
+import {
+  BarlowCondensed_800ExtraBold_Italic,
+  BarlowCondensed_900Black_Italic,
+  useFonts,
+} from '@expo-google-fonts/barlow-condensed';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { Colors } from '../constants/colors';
 import AuthProvider, { useAuth } from '../providers/AuthProvider';
 //import QueryProvider from '../providers/QueryProvider';
 
@@ -27,15 +34,23 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    BarlowCondensed_800ExtraBold_Italic,
+    BarlowCondensed_900Black_Italic,
+  });
+
+  // En web (salida estática) no se bloquea el render: la fuente se aplica al llegar.
+  if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
+
   return (
    // <QueryProvider> Todo ---->QueryProvider
       <AuthProvider>
         <AuthGuard>
-          <StatusBar style="light" backgroundColor="#1a1a1a" />
+          <StatusBar style="light" backgroundColor={Colors.background.primary} />
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: '#1a1a1a' },
+              contentStyle: { backgroundColor: Colors.background.primary },
               animation: 'slide_from_right',
             }}
           >

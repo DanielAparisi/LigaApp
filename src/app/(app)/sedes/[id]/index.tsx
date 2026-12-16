@@ -9,7 +9,7 @@
  * 2. useSedeById(id) para datos de la sede
  * 3. Menú principal con navegación a:
  *    - /(app)/sedes/[id]/comunidad
- *    - /(app)/sedes/[id]/informacon
+ *    - /(app)/sedes/[id]/informacion
  *    - /(app)/sedes/[id]/clasificacion
  *    - /(app)/sedes/[id]/goleadores
  *    - /(app)/sedes/[id]/equipos
@@ -25,432 +25,183 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
-import { ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomNav } from '../../../../components/BottomNav';
+import { DiagonalBlock } from '../../../../components/DiagonalBlock';
+import { Colors } from '../../../../constants/colors';
+import { Fonts } from '../../../../constants/fonts';
 import { useAuth } from '../../../../providers/AuthProvider';
 
+type IconName = keyof typeof Ionicons.glyphMap;
+type TileTone = 'primary' | 'light' | 'dark';
+
+interface MenuOption {
+  id: string;
+  title: string;
+  description: string;
+  icon: IconName;
+  path: string;
+  tone: TileTone;
+  isWide?: boolean;
+  permission: string;
+}
+
 export default function SedeHomePage() {
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { role, hasPermission } = useAuth();
 
-  const menuOptions = [
-    {
-      id: 'comunidad',
-      title: 'Comunidad',
-      description: 'Conecta con otros jugadores',
-      icon: 'people',
-      route: `/(app)/sedes/${id}/comunidad`,
-      color: '#FF6B35',
-      permission: 'view_public_info'
-    },
-    {
-      id: 'clasificacion',
-      title: 'Clasificación',
-      description: 'Tabla de posiciones',
-      icon: 'trophy',
-      route: `/(app)/sedes/${id}/clasificacion`,
-      color: '#4ECDC4',
-      permission: 'view_public_info'
-    },
-    {
-      id: 'goleadores',
-      title: 'Goleadores',
-      description: 'Máximos anotadores',
-      icon: 'football',
-      route: `/(app)/sedes/${id}/goleadores`,
-      color: '#45B7D1',
-      permission: 'view_public_info'
-    },
-    {
-      id: 'equipos',
-      title: 'Equipos',
-      description: 'Plantillas y jugadores',
-      icon: 'shirt',
-      route: `/(app)/sedes/${id}/equipos`,
-      color: '#96CEB4',
-      permission: 'view_public_info'
-    },
-    {
-      id: 'partidos',
-      title: 'Partidos',
-      description: 'Calendarios y resultados',
-      icon: 'calendar',
-      route: `/(app)/sedes/${id}/jornadas/partidos`,
-      color: '#FFEAA7',
-      permission: 'view_public_info'
-    },
-    {
-      id: 'jugadores',
-      title: 'Estadísticas',
-      description: 'Rendimiento individual',
-      icon: 'stats-chart',
-      route: `/(app)/sedes/${id}/jornadas/jugadores`,
-      color: '#DDA0DD',
-      permission: role === 'jugador' ? 'view_own_stats' : 'view_public_info'
-    },
-    {
-      id: 'informacion',
-      title: 'Información',
-      description: 'Detalles de la liga',
-      icon: 'information-circle',
-      route: `/(app)/sedes/${id}/informacon`,
-      color: '#F39C12',
-      permission: 'view_public_info'
-    }
+  const menuOptions: MenuOption[] = [
+    { id: 'clasificacion', title: 'Clasificación', description: 'Tabla de posiciones', icon: 'trophy', path: 'clasificacion', tone: 'primary', isWide: true, permission: 'view_public_info' },
+    { id: 'goleadores', title: 'Goleadores', description: 'Pichichi', icon: 'football', path: 'goleadores', tone: 'light', permission: 'view_public_info' },
+    { id: 'equipos', title: 'Equipos', description: 'Plantillas', icon: 'shirt', path: 'equipos', tone: 'dark', permission: 'view_public_info' },
+    { id: 'partidos', title: 'Partidos', description: 'Calendario y resultados', icon: 'calendar', path: 'jornadas/partidos', tone: 'dark', isWide: true, permission: 'view_public_info' },
+    { id: 'comunidad', title: 'Comunidad', description: 'La grada', icon: 'people', path: 'comunidad', tone: 'dark', permission: 'view_public_info' },
+    { id: 'jugadores', title: 'Stats', description: 'Jugadores', icon: 'stats-chart', path: 'jornadas/jugadores', tone: 'dark', permission: role === 'jugador' ? 'view_own_stats' : 'view_public_info' },
+    { id: 'informacion', title: 'Info', description: 'La liga', icon: 'information-circle', path: 'informacion', tone: 'dark', permission: 'view_public_info' },
   ];
 
-  const quickActions = [
-    {
-      id: 'edit-match',
-      title: 'Editar Partidos',
-      icon: 'pencil',
-      permission: 'edit_match',
-      onPress: () => {
-        // Navegar a panel de edición
-        router.push(`/(app)/sedes/${id}/jornadas/partidos`);
-      }
-    },
-    {
-      id: 'manage-teams',
-      title: 'Gestionar Equipos',
-      icon: 'settings',
-      permission: 'admin_actions',
-      onPress: () => {
-        router.push(`/(app)/sedes/${id}/equipos`);
-      }
-    }
+  const quickActions: { id: string; title: string; icon: IconName; path: string; permission: string }[] = [
+    { id: 'edit-match', title: 'Editar partidos', icon: 'pencil', path: 'jornadas/partidos', permission: 'edit_match' },
+    { id: 'manage-teams', title: 'Gestionar equipos', icon: 'settings', path: 'equipos', permission: 'admin_actions' },
   ];
 
-  const handleNavigation = (route: string) => {
-    router.push(route as any);
-  };
+  const openSection = (path: string) => router.push(`/(app)/sedes/${id}/${path}` as Href);
 
-  const filteredOptions = menuOptions.filter(option => 
-    hasPermission(option.permission)
-  );
-
-  const availableQuickActions = quickActions.filter(action => 
-    hasPermission(action.permission)
-  );
+  const availableOptions = menuOptions.filter((option) => hasPermission(option.permission));
+  const availableQuickActions = quickActions.filter((action) => hasPermission(action.permission));
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Liga Sede {id}</Text>
-        <View style={styles.placeholder} />
-      </View>
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.primary} />
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <DiagonalBlock height={insets.top + 290} />
+        <View style={[styles.content, { paddingTop: insets.top + 16 }]}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+            accessibilityLabel="Volver"
+          >
+            <Ionicons name="arrow-back" size={24} color={Colors.text.primary} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Liga Sede {id}</Text>
 
-      <ScrollView 
-        style={styles.content}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Bienvenida */}
-        <View style={styles.welcomeCard}>
-          <View style={styles.welcomeIconContainer}>
-            <Ionicons name="football" size={32} color="#FF6B35" />
+          <View style={styles.matchCard}>
+            <Text style={styles.matchLabel}>Próximo partido · Por confirmar</Text>
+            <View style={styles.matchTeams}>
+              <Text style={styles.matchTeam}>Local</Text>
+              <Text style={styles.versus}>VS</Text>
+              <Text style={styles.matchTeam}>Visitante</Text>
+            </View>
           </View>
-          <Text style={styles.welcomeTitle}>¡Bienvenido!</Text>
-          <Text style={styles.welcomeSubtitle}>
-            {role === 'arbitro' && 'Control total de la liga'}
-            {role === 'jugador' && 'Sigue tu rendimiento'}
-            {role === 'espectador' && 'Disfruta del espectáculo'}
-            {role === 'admin' && 'Administración completa'}
-          </Text>
-        </View>
 
-        {/* Acciones Rápidas */}
-        {availableQuickActions.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Acciones Rápidas</Text>
-            <View style={styles.quickActionsContainer}>
+          {availableQuickActions.length > 0 && (
+            <View style={styles.quickActions}>
               {availableQuickActions.map((action) => (
-                <TouchableOpacity
-                  key={action.id}
-                  style={styles.quickActionButton}
-                  onPress={action.onPress}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name={action.icon as any} size={20} color="#FF6B35" />
+                <TouchableOpacity key={action.id} style={styles.quickAction} onPress={() => openSection(action.path)}>
+                  <Ionicons name={action.icon} size={20} color={Colors.primary} />
                   <Text style={styles.quickActionText}>{action.title}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-          </View>
-        )}
+          )}
 
-        {/* Menú Principal */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Explorar Liga</Text>
-          <View style={styles.menuGrid}>
-            {filteredOptions.map((option, index) => (
-              <TouchableOpacity
-                key={option.id}
-                style={[styles.menuCard, { borderLeftColor: option.color }]}
-                onPress={() => handleNavigation(option.route)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.menuCardContent}>
-                  <View style={[styles.menuIconContainer, { backgroundColor: `${option.color}15` }]}>
-                    <Ionicons 
-                      name={option.icon as any} 
-                      size={24} 
-                      color={option.color} 
-                    />
+          <View style={styles.grid}>
+            {availableOptions.map((option) => {
+              const color = option.tone === 'dark' ? Colors.text.primary : Colors.text.onPrimary;
+              return (
+                <Pressable
+                  key={option.id}
+                  style={({ pressed }) => [
+                    styles.tile,
+                    option.isWide && styles.tileWide,
+                    toneStyles[option.tone],
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => openSection(option.path)}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name={option.icon} size={28} color={color} />
+                  <View>
+                    <Text style={[styles.tileTitle, !option.isWide && styles.tileTitleSmall, { color }]}>
+                      {option.title}
+                    </Text>
+                    <Text style={[styles.tileDescription, { color }]}>{option.description}</Text>
                   </View>
-                  <View style={styles.menuTextContainer}>
-                    <Text style={styles.menuTitle}>{option.title}</Text>
-                    <Text style={styles.menuDescription}>{option.description}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={20} color="#666666" />
-                </View>
-              </TouchableOpacity>
-            ))}
+                </Pressable>
+              );
+            })}
           </View>
         </View>
-
-        {/* Espaciado para el menú inferior */}
-        <View style={{ height: 100 }} />
       </ScrollView>
-
-      {/* Menú Fijo Inferior */}
-      <View style={styles.bottomMenu}>
-        <TouchableOpacity 
-          style={styles.bottomMenuItem}
-          onPress={() => router.push('/(app)/sedes')}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="home" size={24} color="#999999" />
-          <Text style={styles.bottomMenuText}>Inicio</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          style={styles.bottomMenuItem}
-          onPress={() => router.push(`/(app)/sedes/${id}/clasificacion`)}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="trophy" size={24} color="#999999" />
-          <Text style={styles.bottomMenuText}>Tabla</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          style={[styles.bottomMenuItem, styles.bottomMenuActive]}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="football" size={24} color="#FF6B35" />
-          <Text style={[styles.bottomMenuText, { color: '#FF6B35' }]}>Liga</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          style={styles.bottomMenuItem}
-          onPress={() => router.push(`/(app)/sedes/${id}/equipos`)}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="people" size={24} color="#999999" />
-          <Text style={styles.bottomMenuText}>Equipos</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          style={styles.bottomMenuItem}
-          onPress={() => router.push(`/(app)/sedes/${id}/jornadas/partidos`)}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="calendar" size={24} color="#999999" />
-          <Text style={styles.bottomMenuText}>Partidos</Text>
-        </TouchableOpacity>
-      </View>
+      <BottomNav sedeId={id} active="liga" />
     </View>
   );
 }
 
+const toneStyles = StyleSheet.create({
+  primary: { backgroundColor: Colors.primary },
+  light: { backgroundColor: Colors.secondary },
+  dark: { backgroundColor: Colors.background.secondary },
+});
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#1a1a1a',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 50,
-    paddingBottom: 20,
-    backgroundColor: '#1a1a1a',
-    borderBottomWidth: 1,
-    borderBottomColor: '#2a2a2a',
-  },
+  container: { flex: 1, backgroundColor: Colors.background.primary },
+  scrollContent: { paddingBottom: 24 },
+  content: { paddingHorizontal: 18, gap: 14 },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#2a2a2a',
+    width: 48,
+    height: 48,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: Colors.background.primary,
   },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
+  title: {
+    fontFamily: Fonts.display,
+    fontSize: 52,
+    lineHeight: 52,
+    textTransform: 'uppercase',
+    color: Colors.text.onPrimary,
   },
-  placeholder: {
-    width: 40,
-  },
-  content: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 20,
-  },
-  welcomeCard: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 24,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#3a3a3a',
-  },
-  welcomeIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(255, 107, 53, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 107, 53, 0.3)',
-  },
-  welcomeTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 4,
-  },
-  welcomeSubtitle: {
-    fontSize: 16,
-    color: '#FF6B35',
-    textAlign: 'center',
-  },
-  section: {
-    marginBottom: 32,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 16,
-  },
-  quickActionsContainer: {
-    flexDirection: 'row',
+  matchCard: {
+    padding: 14,
     gap: 12,
+    backgroundColor: Colors.background.primary,
+    borderWidth: 3,
+    borderColor: Colors.secondary,
   },
-  quickActionButton: {
+  matchLabel: { fontFamily: Fonts.heading, fontSize: 17, textTransform: 'uppercase', color: Colors.primary },
+  matchTeams: { flexDirection: 'row', alignItems: 'center' },
+  matchTeam: {
     flex: 1,
-    backgroundColor: '#2a2a2a',
-    borderRadius: 12,
-    padding: 16,
+    textAlign: 'center',
+    fontFamily: Fonts.display,
+    fontSize: 24,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
+  },
+  versus: { width: 70, textAlign: 'center', fontFamily: Fonts.display, fontSize: 48, color: Colors.primary },
+  quickActions: { flexDirection: 'row', gap: 8 },
+  quickAction: {
+    flex: 1,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1,
-    borderColor: '#3a3a3a',
+    paddingHorizontal: 14,
+    borderWidth: 2,
+    borderColor: Colors.primary,
   },
-  quickActionText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  menuGrid: {
-    gap: 12,
-  },
-  menuCard: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderWidth: 1,
-    borderColor: '#3a3a3a',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  menuCardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-  },
-  menuIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  menuTextContainer: {
-    flex: 1,
-  },
-  menuTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 2,
-  },
-  menuDescription: {
-    fontSize: 14,
-    color: '#CCCCCC',
-  },
-  bottomMenu: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#2a2a2a',
-    borderTopWidth: 1,
-    borderTopColor: '#3a3a3a',
-    flexDirection: 'row',
-    paddingBottom: 20,
-    paddingTop: 12,
-    paddingHorizontal: 8,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: -4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 10,
-  },
-  bottomMenuItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-  },
-  bottomMenuActive: {
-    backgroundColor: 'rgba(255, 107, 53, 0.1)',
-  },
-  bottomMenuText: {
-    fontSize: 12,
-    color: '#999999',
-    marginTop: 4,
-    fontWeight: '500',
-  },
+  quickActionText: { fontFamily: Fonts.heading, fontSize: 16, textTransform: 'uppercase', color: Colors.text.primary },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexGrow: 1, flexBasis: '29%', minHeight: 116, padding: 14, justifyContent: 'space-between' },
+  tileWide: { flexBasis: '60%' },
+  pressed: { opacity: 0.75 },
+  tileTitle: { fontFamily: Fonts.display, fontSize: 26, textTransform: 'uppercase' },
+  tileTitleSmall: { fontSize: 19 },
+  tileDescription: { fontSize: 13, fontWeight: '600' },
 });

@@ -14,6 +14,10 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DiagonalBlock } from '../../components/DiagonalBlock';
+import { Colors } from '../../constants/colors';
+import { Fonts } from '../../constants/fonts';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../providers/AuthProvider';
 import { getAuthErrorMessage } from '../../utils/authErrors';
@@ -26,6 +30,8 @@ export default function LoginScreen() {
   
   const { signIn } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const isSubmitDisabled = isLoading || !email.trim() || !password.trim();
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
@@ -102,126 +108,105 @@ export default function LoginScreen() {
 
   return (
     <>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
-      <KeyboardAvoidingView 
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.primary} />
+      <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView 
+        <ScrollView
           contentContainerStyle={styles.scrollContainer}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Header Section */}
-          <View style={styles.header}>
-            <View style={styles.logoContainer}>
-               <Image 
-                source={require('../../../assets/images/logoA+7Naranja.jpg')}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
+          <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
+            <DiagonalBlock height={insets.top + 360} />
+            <Image
+              source={require('../../../assets/images/logoA+7Naranja.jpg')}
+              style={[styles.logo, { top: insets.top + 24 }]}
+              accessibilityLabel="Logo Liga A+7"
+            />
+            <Text style={styles.title}>{'Juega\ntu liga'}</Text>
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>Liga A+7 · Fútbol 7 de barrio</Text>
             </View>
-            <Text style={styles.title}>Liga A + 7</Text>
-            <Text style={styles.subtitle}>Bienvenido a la liga de tu barrio</Text>
           </View>
 
-          {/* Form Section */}
-          <View style={styles.formContainer}>
-            {/* Email Input */}
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>Correo Electrónico</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="mail-outline" size={20} color="#666" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Ingresa tu correo"
-                  placeholderTextColor="#666"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </View>
+          <View style={styles.form}>
+            <View>
+              <Text style={styles.label}>Correo electrónico</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="tu@correo.com"
+                placeholderTextColor={Colors.text.disabled}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Correo electrónico"
+              />
             </View>
 
-            {/* Password Input */}
-            <View style={styles.inputContainer}>
+            <View>
               <Text style={styles.label}>Contraseña</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="lock-closed-outline" size={20} color="#666" style={styles.inputIcon} />
+              <View>
                 <TextInput
-                  style={[styles.input, { paddingRight: 50 }]}
-                  placeholder="Ingresa tu contraseña"
-                  placeholderTextColor="#666"
+                  style={[styles.input, styles.passwordInput]}
+                  placeholder="Tu contraseña"
+                  placeholderTextColor={Colors.text.disabled}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  accessibilityLabel="Contraseña"
                 />
                 <TouchableOpacity
-                  style={styles.eyeIcon}
+                  style={styles.eyeButton}
                   onPress={() => setShowPassword(!showPassword)}
+                  accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
-                  <Ionicons 
-                    name={showPassword ? "eye-outline" : "eye-off-outline"} 
-                    size={20} 
-                    color="#666" 
+                  <Ionicons
+                    name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                    size={22}
+                    color={Colors.text.secondary}
                   />
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* Forgot Password Link */}
-            <TouchableOpacity style={styles.forgotPassword} onPress={handleForgotPassword}>
-              <Text style={styles.forgotPasswordText}>¿Olvidaste tu contraseña?</Text>
+            <TouchableOpacity style={styles.forgot} onPress={handleForgotPassword}>
+              <Text style={styles.link}>¿Olvidaste tu contraseña?</Text>
             </TouchableOpacity>
 
-            {/* Login Button */}
-            <TouchableOpacity 
-              style={[
-                styles.loginButton, 
-                (isLoading || !email.trim() || !password.trim()) && styles.loginButtonDisabled
-              ]}
+            <TouchableOpacity
+              style={[styles.submit, isSubmitDisabled && styles.submitDisabled]}
               onPress={handleLogin}
-              disabled={isLoading || !email.trim() || !password.trim()}
+              disabled={isSubmitDisabled}
             >
-              {isLoading ? (
-                <Text style={styles.loginButtonText}>Iniciando sesión...</Text>
-              ) : (
-                <>
-                  <Text style={styles.loginButtonText}>Iniciar Sesión</Text>
-                  <Ionicons name="arrow-forward" size={20} color="#1a1a1a" style={styles.buttonIcon} />
-                </>
-              )}
+              <Text style={styles.submitText}>
+                {isLoading ? 'Iniciando sesión...' : 'Entrar al campo'}
+              </Text>
+              <Ionicons name="arrow-forward" size={28} color={Colors.text.onPrimary} />
             </TouchableOpacity>
 
-            {/* Divider */}
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>o</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {/* Social Login Buttons */}
-            <View style={styles.socialContainer}>
-              <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('Google')}>
-                <Ionicons name="logo-google" size={20} color="#FF6B35" />
-                <Text style={styles.socialButtonText}>Google</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('Apple')}>
-                <Ionicons name="logo-apple" size={20} color="#FF6B35" />
-                <Text style={styles.socialButtonText}>Apple</Text>
-              </TouchableOpacity>
+            <View style={styles.socialRow}>
+              {['Google', 'Apple'].map((provider) => (
+                <TouchableOpacity
+                  key={provider}
+                  style={styles.socialButton}
+                  onPress={() => handleSocialLogin(provider)}
+                >
+                  <Text style={styles.socialText}>{provider}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
           </View>
 
-          {/* Footer Section */}
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>¿No tienes una cuenta?</Text>
+          <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+            <Text style={styles.footerText}>¿No tienes cuenta?</Text>
             <Link href="/(auth)/registro" asChild>
-              <TouchableOpacity>
-                <Text style={styles.registerLink}>Regístrate aquí</Text>
+              <TouchableOpacity style={styles.footerButton}>
+                <Text style={styles.link}>Fíchate aquí</Text>
               </TouchableOpacity>
             </Link>
           </View>
@@ -232,180 +217,99 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#1a1a1a',
-  },
-  scrollContainer: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-  },
-  header: {
-    alignItems: 'center',
-    paddingTop: 60,
-    paddingBottom: 40,
-  },
-  logoContainer: {
-    width: 100,
-    height: 100,
-    backgroundColor: '#2a2a2a',
-    borderRadius: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-    shadowColor: '#FF6B35',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  logoImage: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
+  container: { flex: 1, backgroundColor: Colors.background.primary },
+  scrollContainer: { flexGrow: 1 },
+  header: { minHeight: 360, paddingHorizontal: 24, justifyContent: 'flex-end', paddingBottom: 16 },
+  logo: {
+    position: 'absolute',
+    right: 24,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    borderWidth: 5,
+    borderColor: Colors.background.primary,
   },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    marginBottom: 8,
+    fontFamily: Fonts.display,
+    fontSize: 84,
+    lineHeight: 82,
+    textTransform: 'uppercase',
+    color: Colors.text.onPrimary,
   },
-  subtitle: {
-    fontSize: 16,
-    color: '#888',
-    textAlign: 'center',
+  tag: {
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    backgroundColor: Colors.background.primary,
+    transform: [{ skewX: '-10deg' }],
   },
-  formContainer: {
-    flex: 1,
-    paddingVertical: 20,
-  },
-  inputContainer: {
-    marginBottom: 20,
-  },
+  tagText: { fontFamily: Fonts.heading, fontSize: 17, textTransform: 'uppercase', color: Colors.text.primary },
+  form: { paddingHorizontal: 24, gap: 12 },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-    marginBottom: 8,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#2a2a2a',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#3a3a3a',
-    paddingHorizontal: 16,
-    height: 52,
-  },
-  inputIcon: {
-    marginRight: 12,
+    marginBottom: 6,
+    fontFamily: Fonts.heading,
+    fontSize: 17,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
   },
   input: {
-    flex: 1,
-    color: '#ffffff',
+    height: 52,
+    paddingHorizontal: 16,
+    backgroundColor: Colors.background.secondary,
+    borderLeftWidth: 6,
+    borderLeftColor: Colors.primary,
+    color: Colors.text.primary,
     fontSize: 16,
   },
-  eyeIcon: {
+  passwordInput: { paddingRight: 52 },
+  eyeButton: {
     position: 'absolute',
-    right: 16,
-    padding: 4,
-  },
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    marginBottom: 30,
-  },
-  forgotPasswordText: {
-    color: '#FF6B35',
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  loginButton: {
-    backgroundColor: '#FF6B35',
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    flexDirection: 'row',
+    right: 4,
+    top: 4,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6B35',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-    marginBottom: 30,
   },
-  loginButtonDisabled: {
-    backgroundColor: '#666',
-    opacity: 0.6,
-  },
-  loginButtonText: {
-    color: '#1a1a1a',
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginRight: 8,
-  },
-  buttonIcon: {
-    marginLeft: 4,
-  },
-  divider: {
+  forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
+  link: { color: Colors.primary, fontSize: 15, fontWeight: '700' },
+  submit: {
+    height: 62,
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 20,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#3a3a3a',
-  },
-  dividerText: {
-    color: '#888',
-    paddingHorizontal: 16,
-    fontSize: 14,
-  },
-  socialContainer: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 40,
+    paddingHorizontal: 22,
+    backgroundColor: Colors.primary,
+    borderRightWidth: 6,
+    borderBottomWidth: 6,
+    borderColor: Colors.secondary,
   },
+  submitDisabled: { opacity: 0.5 },
+  submitText: {
+    fontFamily: Fonts.display,
+    fontSize: 28,
+    textTransform: 'uppercase',
+    color: Colors.text.onPrimary,
+  },
+  socialRow: { flexDirection: 'row', gap: 12, marginTop: 8 },
   socialButton: {
     flex: 1,
-    flexDirection: 'row',
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#2a2a2a',
-    borderRadius: 12,
-    paddingVertical: 14,
-    marginHorizontal: 6,
-    borderWidth: 1,
-    borderColor: '#3a3a3a',
+    borderWidth: 2,
+    borderColor: Colors.border,
   },
-  socialButtonText: {
-    color: '#ffffff',
-    marginLeft: 8,
-    fontSize: 14,
-    fontWeight: '500',
-  },
+  socialText: { fontFamily: Fonts.heading, fontSize: 20, textTransform: 'uppercase', color: Colors.text.primary },
   footer: {
-    alignItems: 'center',
-    paddingBottom: 60,
+    marginTop: 'auto',
+    paddingTop: 16,
     flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
   },
-  footerText: {
-    color: '#888',
-    fontSize: 14,
-    marginRight: 4,
-  },
-  registerLink: {
-    color: '#FF6B35',
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  footerText: { color: Colors.text.secondary, fontSize: 15 },
+  footerButton: { minHeight: 44, justifyContent: 'center' },
 });

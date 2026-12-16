@@ -10,7 +10,10 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal, InfoModal } from '../../../components/Modals';
+import { Colors } from '../../../constants/colors';
+import { Fonts } from '../../../constants/fonts';
 import { useAuth } from '../../../providers/AuthProvider';
 
 interface Sede {
@@ -50,6 +53,7 @@ export default function SedesScreen() {
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [selectedSede, setSelectedSede] = useState<Sede | null>(null);
   const { role, signOut } = useAuth();
+  const insets = useSafeAreaInsets();
 
   // Cargar sedes
   const fetchSedes = async () => {
@@ -88,47 +92,31 @@ export default function SedesScreen() {
     setShowSignOutModal(false);
   };
 
-  const renderSedeCard = ({ item }: { item: Sede }) => (
-    <TouchableOpacity 
-      style={styles.sedeCard}
-      onPress={() => handleSedePress(item)}
-      activeOpacity={0.8}
-    >
-      <View style={styles.sedeHeader}>
-        <View style={styles.sedeIconContainer}>
-          <Ionicons name="football" size={32} color="#FF6B35" />
+  const renderSedeCard = ({ item, index }: { item: Sede; index: number }) => {
+    const isSolid = index % 2 === 0;
+    const textStyle = isSolid && styles.onPrimary;
+    return (
+      <TouchableOpacity
+        style={[styles.sedeCard, isSolid && styles.sedeCardSolid]}
+        onPress={() => handleSedePress(item)}
+        activeOpacity={0.8}
+      >
+        <Text style={[styles.watermark, isSolid && styles.watermarkSolid]} accessible={false}>
+          {index + 1}
+        </Text>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{item.activa ? '● En juego' : 'Sin actividad'}</Text>
         </View>
-        <View style={styles.sedeInfo}>
-          <Text style={styles.sedeNombre} numberOfLines={1}>
-            {item.nombre}
-          </Text>
-          <Text style={styles.sedeDescripcion} numberOfLines={2}>
-            {item.descripcion}
-          </Text>
-        </View>
-        <View style={styles.chevronContainer}>
-          <Ionicons name="chevron-forward" size={20} color="#666" />
-        </View>
-      </View>
-      
-      <View style={styles.sedeFooter}>
-        <View style={styles.equiposContainer}>
-          <Ionicons name="people" size={16} color="#FF6B35" />
-          <Text style={styles.equiposText}>
-            {item.total_equipos} equipos
-          </Text>
-        </View>
-        <View style={styles.statusContainer}>
-          <View style={styles.statusDot} />
-          <Text style={styles.statusText}>Activa</Text>
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
+        <Text style={[styles.sedeNombre, textStyle]}>{item.nombre}</Text>
+        <Text style={[styles.sedeDescripcion, textStyle]}>{item.descripcion}</Text>
+        <Text style={[styles.sedeEquipos, textStyle]}>{item.total_equipos} equipos →</Text>
+      </TouchableOpacity>
+    );
+  };
 
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="football-outline" size={64} color="#666" />
+      <Ionicons name="football-outline" size={64} color={Colors.text.disabled} />
       <Text style={styles.emptyTitle}>No hay ligas disponibles</Text>
       <Text style={styles.emptyDescription}>
         Por el momento no hay ligas activas. Vuelve a intentar más tarde.
@@ -137,39 +125,34 @@ export default function SedesScreen() {
   );
 
   const renderHeader = () => (
-    <View style={styles.header}>
+    <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
       <View style={styles.headerTop}>
-        <View>
-          <Text style={styles.welcomeText}>¡Bienvenido!</Text>
-          <Text style={styles.roleText}>
-            {role === 'arbitro' ? 'Árbitro' : 
-             role === 'jugador' ? 'Jugador' : 
-             role === 'espectador' ? 'Espectador' : 'Usuario'}
-          </Text>
-        </View>
-        <TouchableOpacity 
+        <Text style={styles.greeting}>
+          Hola,{' '}
+          {role === 'arbitro' ? 'árbitro' :
+           role === 'jugador' ? 'jugador' :
+           role === 'espectador' ? 'espectador' : 'usuario'}
+        </Text>
+        <TouchableOpacity
           style={styles.logoutButton}
           onPress={handleSignOut}
+          accessibilityLabel="Cerrar sesión"
         >
-          <Ionicons name="log-out-outline" size={24} color="#FF6B35" />
+          <Ionicons name="log-out-outline" size={24} color={Colors.primary} />
         </TouchableOpacity>
       </View>
-      
-      <View style={styles.headerContent}>
-        <Text style={styles.headerTitle}>Selecciona una Liga</Text>
-        <Text style={styles.headerSubtitle}>
-          Elige la liga donde quieres participar
-        </Text>
-      </View>
+      <Text style={styles.headerTitle}>
+        Elige tu{'\n'}<Text style={styles.headerAccent}>campo</Text>
+      </Text>
     </View>
   );
 
   if (loading) {
     return (
       <>
-        <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
+        <StatusBar barStyle="light-content" backgroundColor={Colors.background.primary} />
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#FF6B35" />
+          <ActivityIndicator size="large" color={Colors.primary} />
           <Text style={styles.loadingText}>Cargando ligas...</Text>
         </View>
       </>
@@ -178,7 +161,7 @@ export default function SedesScreen() {
 
   return (
     <>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
+      <StatusBar barStyle="light-content" backgroundColor={Colors.background.primary} />
       <View style={styles.container}>
         <FlatList
           data={sedes}
@@ -192,8 +175,8 @@ export default function SedesScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={['#FF6B35']}
-              tintColor="#FF6B35"
+              colors={[Colors.primary]}
+              tintColor={Colors.primary}
             />
           }
         />
@@ -233,160 +216,83 @@ export default function SedesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#1a1a1a',
-  },
+  container: { flex: 1, backgroundColor: Colors.background.primary },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: Colors.background.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  loadingText: {
-    color: '#888',
-    fontSize: 16,
-    marginTop: 16,
-  },
-  listContainer: {
-    flexGrow: 1,
-    paddingHorizontal: 16,
-  },
-  header: {
-    paddingTop: 50,
-    paddingBottom: 24,
-  },
-  headerTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  welcomeText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  roleText: {
-    fontSize: 16,
-    color: '#FF6B35',
-    fontWeight: '500',
-    marginTop: 4,
-  },
+  loadingText: { color: Colors.text.secondary, fontSize: 16, marginTop: 16 },
+  listContainer: { flexGrow: 1, paddingHorizontal: 18, paddingBottom: 32 },
+  header: { paddingBottom: 24 },
+  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  greeting: { fontFamily: Fonts.heading, fontSize: 20, textTransform: 'uppercase', color: Colors.primary },
   logoutButton: {
-    padding: 8,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 107, 53, 0.1)',
-  },
-  headerContent: {
-    marginBottom: 8,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.primary,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    marginBottom: 4,
+    fontFamily: Fonts.display,
+    fontSize: 68,
+    lineHeight: 66,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
   },
-  headerSubtitle: {
-    fontSize: 14,
-    color: '#888',
-  },
+  headerAccent: { color: Colors.primary },
   sedeCard: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#3a3a3a',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  sedeHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  sedeIconContainer: {
-    width: 56,
-    height: 56,
-    backgroundColor: 'rgba(255, 107, 53, 0.1)',
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 16,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 107, 53, 0.3)',
-  },
-  sedeInfo: {
-    flex: 1,
-  },
-  sedeNombre: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    marginBottom: 4,
-  },
-  sedeDescripcion: {
-    fontSize: 14,
-    color: '#cccccc',
-    lineHeight: 20,
-  },
-  chevronContainer: {
-    padding: 4,
-  },
-  sedeFooter: {
-    flexDirection: 'row',
+    minHeight: 220,
+    marginBottom: 18,
+    padding: 18,
+    overflow: 'hidden',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    gap: 10,
+    backgroundColor: Colors.background.secondary,
+    borderBottomRightRadius: 40,
   },
-  equiposContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  sedeCardSolid: { backgroundColor: Colors.primary },
+  watermark: {
+    position: 'absolute',
+    right: 0,
+    top: -30,
+    fontFamily: Fonts.display,
+    fontSize: 200,
+    color: Colors.background.watermark,
   },
-  equiposText: {
-    color: '#cccccc',
-    fontSize: 14,
-    marginLeft: 6,
-    fontWeight: '500',
+  watermarkSolid: { color: Colors.primaryDark },
+  badge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    backgroundColor: Colors.background.primary,
   },
-  statusContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  badgeText: { fontFamily: Fonts.heading, fontSize: 15, textTransform: 'uppercase', color: Colors.text.primary },
+  sedeNombre: {
+    fontFamily: Fonts.display,
+    fontSize: 42,
+    lineHeight: 42,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
   },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#4CAF50',
-    marginRight: 6,
-  },
-  statusText: {
-    color: '#4CAF50',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 80,
-  },
+  sedeDescripcion: { maxWidth: '80%', fontSize: 14, fontWeight: '600', color: Colors.text.secondary },
+  sedeEquipos: { fontFamily: Fonts.display, fontSize: 22, textTransform: 'uppercase', color: Colors.text.primary },
+  onPrimary: { color: Colors.text.onPrimary },
+  emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
   emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#ffffff',
+    fontFamily: Fonts.display,
+    fontSize: 26,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
     marginTop: 16,
     marginBottom: 8,
   },
   emptyDescription: {
     fontSize: 14,
-    color: '#888',
+    color: Colors.text.secondary,
     textAlign: 'center',
     lineHeight: 20,
     paddingHorizontal: 32,
