@@ -52,8 +52,9 @@ type AuthContextType = {
   role: string | null;
   isAdmin: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signUp: (email: string, password: string) => Promise<{ error: any; user?: any }>;
+  signUp: (email: string, password: string) => Promise<{ error: any; user?: any; session?: Session | null }>;
   signOut: () => Promise<void>;
+  updateRole: (newRole: 'jugador' | 'arbitro' | 'espectador') => Promise<{ error: any }>;
   hasPermission: (action: string) => boolean;
 };
 
@@ -63,8 +64,9 @@ const AuthContext = createContext<AuthContextType>({
   role: null,
   isAdmin: false,
   signIn: async () => ({ error: null }),
-  signUp: async () => ({ error: null, user: null }),
+  signUp: async () => ({ error: null, user: null, session: null }),
   signOut: async () => {},
+  updateRole: async () => ({ error: null }),
   hasPermission: () => false,
 });
 
@@ -78,12 +80,17 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     // 1. Obtener sesión inicial
     const fetchSession = async () => {
-      console.log(' Obteniendo sesión inicial...');
-      const { data: { session } } = await supabase.auth.getSession();
-      console.log(' Sesión inicial:', session ? 'Con sesión' : 'No hay sesión');
-      setSession(session);
-      if (session) await fetchProfile(session.user.id);
-      setLoading(false);
+      try {
+        console.log(' Obteniendo sesión inicial...');
+        const { data: { session } } = await supabase.auth.getSession();
+        console.log(' Sesión inicial:', session ? 'Con sesión' : 'No hay sesión');
+        setSession(session);
+        if (session) await fetchProfile(session.user.id);
+      } catch (e) {
+        console.error('Error fetching initial session:', e);
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchSession();
@@ -113,15 +120,15 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         .single();
       
       if (error) {
-        // Si no existe el perfil, crearlo
+        // Si no existe el perfil, crearlo de forma idempotente (evita errores en llamadas concurrentes)
         if (error.code === 'PGRST116') {
           console.log('Perfil no encontrado, creando...');
-          await supabase
+          const { error: upsertError } = await supabase
             .from('profiles')
-            .insert({
-              id: userId,
-              role: null
-            });
+            .upsert({ id: userId, role: null }, { onConflict: 'id', ignoreDuplicates: true });
+          if (upsertError) {
+            console.error('Error creating profile:', upsertError);
+          }
           setRole(null);
         } else {
           console.error('Error fetching profile:', error);
@@ -163,22 +170,28 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         setSession(data.session);
         await fetchProfile(data.session.user.id);
       }
-      
-      // Si el registro es exitoso, crear el perfil automáticamente
-      if (data.user && !error) {
-        try {
-          await supabase
-            .from('profiles')
-            .insert({
-              id: data.user.id,
-              role: null // Se asignará después en selección de rol
-            });
-        } catch (profileError) {
-          console.log('Error creando perfil:', profileError);
-        }
+
+      return { error, user: data.user, session: data.session };
+    } catch (error) {
+      return { error, user: null, session: null };
+    }
+  };
+
+  // Actualizar rol en Supabase y sincronizar estado local
+  const updateRole = async (newRole: 'jugador' | 'arbitro' | 'espectador') => {
+    if (!session?.user?.id) {
+      return { error: new Error('No hay sesión activa') };
+    }
+
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({ id: session.user.id, role: newRole }, { onConflict: 'id' });
+
+      if (!error) {
+        setRole(newRole);
       }
-      
-      return { error, user: data.user };
+      return { error };
     } catch (error) {
       return { error };
     }
@@ -187,7 +200,13 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // Función para cerrar sesión
   const signOut = async () => {
     try {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Error signing out:', error);
+        return;
+      }
+      setSession(null);
+      setRole(null);
     } catch (error) {
       console.error('Error signing out:', error);
     }
@@ -196,26 +215,30 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   // Sistema de permisos basado en roles
   const hasPermission = (action: string): boolean => {
     if (!role) return false;
-    
+
+    const normalizedRole = role.toLowerCase();
     const permissions: Record<string, string[]> = {
       arbitro: ['edit_match', 'add_goals', 'add_cards', 'edit_result', 'view_all'],
       jugador: ['view_own_stats', 'view_team_info', 'view_public_info', 'choose_team'],
       espectador: ['view_public_info'],
       admin: ['edit_match', 'add_goals', 'add_cards', 'edit_result', 'view_all', 'admin_actions']
     };
-    
-    return permissions[role]?.includes(action) || false;
+
+    return permissions[normalizedRole]?.includes(action) || false;
   };
 
+  const normalizedRole = role?.toLowerCase() ?? null;
+
   return (
-    <AuthContext.Provider value={{ 
-      session, 
-      loading, 
-      role, 
-      isAdmin: role === 'admin' || role === 'arbitro',
+    <AuthContext.Provider value={{
+      session,
+      loading,
+      role,
+      isAdmin: normalizedRole === 'admin' || normalizedRole === 'arbitro',
       signIn,
       signUp,
       signOut,
+      updateRole,
       hasPermission
     }}>
       {children}
