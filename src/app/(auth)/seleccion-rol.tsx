@@ -22,44 +22,42 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { supabase } from '../../lib/supabase';
+import { ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../../providers/AuthProvider';
 
 export default function SeleccionRol() {
-  const { session } = useAuth();
+  const { session, updateRole: persistRole } = useAuth();
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const updateRole = async (role: 'jugador' | 'arbitro' | 'espectador') => {
-    console.log('Seleccionando rol:', role);
-    
-    // Mostrar feedback visual
+    if (!session) {
+      Alert.alert('Sesión expirada', 'Por favor inicia sesión nuevamente.');
+      router.replace('/(auth)/login');
+      return;
+    }
+
     setSelectedRole(role);
     setIsProcessing(true);
-    
-    // Pequeño delay para mostrar el feedback , tiempo de carga de pantalla.
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
-    // Redirigir a la pantalla de sedes
-    router.replace('/(app)/sedes');
-    
-    // Actualizar el rol en segundo plano (opcional)
-    if (session) {
-      supabase
-        .from('profiles')
-        .update({ role: role })
-        .eq('id', session.user.id)
-        .then(({ error }) => {
-          if (error) {
-            console.error('Error updating role:', error);
-          } else {
-            console.log('Rol actualizado exitosamente:', role);
-          }
-          setIsProcessing(false);
-          setSelectedRole(null);
-        });
+
+    try {
+      const { error } = await persistRole(role);
+
+      if (error) {
+        console.error('Error updating role:', error);
+        Alert.alert('Error', 'No se pudo guardar tu rol. Inténtalo de nuevo.');
+        setIsProcessing(false);
+        setSelectedRole(null);
+        return;
+      }
+
+      router.replace('/(app)/sedes');
+    } catch (error) {
+      console.error('Error updating role:', error);
+      Alert.alert('Error', 'Ocurrió un error inesperado. Inténtalo de nuevo.');
+      setIsProcessing(false);
+      setSelectedRole(null);
     }
   };
 
