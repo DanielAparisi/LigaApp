@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      divisiones: {
+        Row: {
+          created_at: string
+          id: string
+          nivel: number
+          nombre: string
+          sede_id: string
+          temporada_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nivel: number
+          nombre: string
+          sede_id: string
+          temporada_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nivel?: number
+          nombre?: string
+          sede_id?: string
+          temporada_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "divisiones_sede_id_fkey"
+            columns: ["sede_id"]
+            isOneToOne: false
+            referencedRelation: "sedes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "divisiones_temporada_id_fkey"
+            columns: ["temporada_id"]
+            isOneToOne: false
+            referencedRelation: "temporadas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       equipos: {
         Row: {
           created_at: string
@@ -100,6 +143,43 @@ export type Database = {
           },
         ]
       }
+      inscripciones: {
+        Row: {
+          created_at: string
+          division_id: string
+          equipo_id: string
+          temporada_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          division_id: string
+          equipo_id: string
+          temporada_id: string
+        }
+        Update: {
+          created_at?: string
+          division_id?: string
+          equipo_id?: string
+          temporada_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inscripciones_division_id_temporada_id_fkey"
+            columns: ["division_id", "temporada_id"]
+            isOneToOne: false
+            referencedRelation: "divisiones"
+            referencedColumns: ["id", "temporada_id"]
+          },
+          {
+            foreignKeyName: "inscripciones_equipo_id_fkey"
+            columns: ["equipo_id"]
+            isOneToOne: false
+            referencedRelation: "equipos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jugadores: {
         Row: {
           created_at: string
@@ -142,6 +222,7 @@ export type Database = {
       partidos: {
         Row: {
           created_at: string
+          division_id: string | null
           equipo_local_id: string | null
           equipo_visitante_id: string | null
           estado: string | null
@@ -155,6 +236,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          division_id?: string | null
           equipo_local_id?: string | null
           equipo_visitante_id?: string | null
           estado?: string | null
@@ -167,6 +249,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          division_id?: string | null
           equipo_local_id?: string | null
           equipo_visitante_id?: string | null
           estado?: string | null
@@ -178,6 +261,13 @@ export type Database = {
           sede_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "partidos_division_id_fkey"
+            columns: ["division_id"]
+            isOneToOne: false
+            referencedRelation: "divisiones"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "partidos_equipo_local_id_fkey"
             columns: ["equipo_local_id"]
@@ -296,6 +386,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      temporadas: {
+        Row: {
+          activa: boolean
+          created_at: string
+          id: string
+          nombre: string
+        }
+        ComputedFields: never
+        Insert: {
+          activa?: boolean
+          created_at?: string
+          id?: string
+          nombre: string
+        }
+        Update: {
+          activa?: boolean
+          created_at?: string
+          id?: string
+          nombre?: string
+        }
+        Relationships: []
       }
     }
     Views: {
