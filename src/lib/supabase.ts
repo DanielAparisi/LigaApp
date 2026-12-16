@@ -19,32 +19,29 @@
  * RESULTADO ESPERADO: 
  * export const supabase = createClient(...)
  */
+
+// AsyncStorage: almacenamiento clave-valor del móvil. Se mantiene al cerrar la app.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+// createClient: crea la conexión con nuestro proyecto de Supabase.
 import { createClient } from '@supabase/supabase-js';
-//import 'react-native-url-polyfill/auto';
 
-const ExpoWebSecureStoreAdapter = {
-  getItem: (key: string) => {
-    console.debug("getItem", { key })
-    return AsyncStorage.getItem(key)
-  },
-  setItem: (key: string, value: string) => {
-    return AsyncStorage.setItem(key, value)
-  },
-  removeItem: (key: string) => {
-    return AsyncStorage.removeItem(key)
-  },
-};
+// URL y clave pública (anon) del proyecto, leídas del archivo .env.
+// Expo solo expone a la app las variables que empiezan por EXPO_PUBLIC_.
+// La clave anon viaja dentro de la app, así que NO es secreta: los datos se
+// protegen con políticas RLS en Supabase. La clave service_role nunca va aquí.
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
-export const supabase = createClient(
-  process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
-  {
-    auth: {
-      storage: ExpoWebSecureStoreAdapter,
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: false,
-    },
+// Un único cliente, que se importa desde el resto de la app.
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    // Dónde guardar la sesión (los tokens del usuario).
+    storage: AsyncStorage,
+    // Renueva el token de acceso antes de que caduque.
+    autoRefreshToken: true,
+    // Guarda la sesión para no tener que iniciarla cada vez que se abre la app.
+    persistSession: true,
+    // En web la sesión puede llegar en la URL tras el login; en móvil no aplica.
+    detectSessionInUrl: false,
   },
-);
+});
