@@ -52,15 +52,15 @@ export default function LoginScreen() {
         // Verificar si el usuario ya tiene un rol asignado para redirigir correctamente
         try {
           const { data: { user } } = await supabase.auth.getUser();
-          
+
           if (user) {
-            const { data: profile } = await supabase
+            const { data: profile, error: profileError } = await supabase
               .from('profiles')
               .select('role')
               .eq('id', user.id)
               .single();
-              
-            if (profile?.role) {
+
+            if (!profileError && profile?.role) {
               // Si ya tiene rol, ir a la app principal
               router.replace('/(app)/sedes');
             } else {
@@ -70,8 +70,7 @@ export default function LoginScreen() {
           }
         } catch (e) {
           console.error('Error verificando rol:', e);
-          // Fallback: ir a la app principal si falla la verificación
-          router.replace('/(app)/sedes');
+          router.replace('/(auth)/seleccion-rol');
         }
       }
     } catch (error) {
@@ -80,6 +79,25 @@ export default function LoginScreen() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleForgotPassword = async () => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      Alert.alert('Recuperar contraseña', 'Ingresa tu correo electrónico primero para enviarte el enlace de recuperación.');
+      return;
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail);
+    if (error) {
+      Alert.alert('Error', getAuthErrorMessage(error));
+    } else {
+      Alert.alert('Correo enviado', 'Revisa tu bandeja de entrada para restablecer tu contraseña.');
+    }
+  };
+
+  const handleSocialLogin = (provider: string) => {
+    Alert.alert('Próximamente', `El inicio de sesión con ${provider} estará disponible pronto.`);
   };
 
   return (
@@ -154,7 +172,7 @@ export default function LoginScreen() {
             </View>
 
             {/* Forgot Password Link */}
-            <TouchableOpacity style={styles.forgotPassword}>
+            <TouchableOpacity style={styles.forgotPassword} onPress={handleForgotPassword}>
               <Text style={styles.forgotPasswordText}>¿Olvidaste tu contraseña?</Text>
             </TouchableOpacity>
 
@@ -186,12 +204,12 @@ export default function LoginScreen() {
 
             {/* Social Login Buttons */}
             <View style={styles.socialContainer}>
-              <TouchableOpacity style={styles.socialButton}>
+              <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('Google')}>
                 <Ionicons name="logo-google" size={20} color="#FF6B35" />
                 <Text style={styles.socialButtonText}>Google</Text>
               </TouchableOpacity>
-              
-              <TouchableOpacity style={styles.socialButton}>
+
+              <TouchableOpacity style={styles.socialButton} onPress={() => handleSocialLogin('Apple')}>
                 <Ionicons name="logo-apple" size={20} color="#FF6B35" />
                 <Text style={styles.socialButtonText}>Apple</Text>
               </TouchableOpacity>
@@ -245,9 +263,9 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   logoImage: {
-    width: 110,
-    height: 110,
-    borderRadius : 100,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
   },
   title: {
     fontSize: 32,
