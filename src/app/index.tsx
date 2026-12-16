@@ -32,7 +32,7 @@ export default function IndexScreen() {
         useNativeDriver: true,
       }),
     ]).start();
-  }, []);
+  }, [fadeAnim, scaleAnim]);
 
   useEffect(() => {
     if (!loading) {
@@ -52,7 +52,7 @@ export default function IndexScreen() {
 
       return () => clearTimeout(timeout);
     }
-  }, [loading, session, role]);
+  }, [loading, session, role, router]);
 
   return (
     <>

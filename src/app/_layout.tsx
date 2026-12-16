@@ -5,7 +5,7 @@ import AuthProvider, { useAuth } from '../providers/AuthProvider';
 //import QueryProvider from '../providers/QueryProvider';
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { session, loading } = useAuth();
+  const { session, role, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
@@ -17,8 +17,11 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     if (!session && inAppGroup) {
       // Si el usuario cierra sesión y está dentro de la app, redirigir al login
       router.replace('/(auth)/login');
+    } else if (session && !role && inAppGroup) {
+      // Si está autenticado pero sin rol, redirigir a selección de rol
+      router.replace('/(auth)/seleccion-rol');
     }
-  }, [session, loading, segments]);
+  }, [session, role, loading, segments, router]);
 
   return <>{children}</>;
 }
