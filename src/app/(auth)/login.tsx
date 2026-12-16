@@ -36,7 +36,7 @@ export default function LoginScreen() {
     setIsLoading(true);
     
     try {
-      console.log('🔐 Intentando login con:', email.trim());
+      console.log('🔐 Intentando login');
       const { error } = await signIn(email.trim(), password);
       
       if (error) {
@@ -47,7 +47,7 @@ export default function LoginScreen() {
         
         Alert.alert('Error de Autenticación', errorMessage);
       } else {
-        console.log('✅ Login exitoso:', email);
+        console.log('✅ Login exitoso');
         
         // Verificar si el usuario ya tiene un rol asignado para redirigir correctamente
         try {

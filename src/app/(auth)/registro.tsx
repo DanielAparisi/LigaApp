@@ -65,7 +65,7 @@ export default function RegistroScreen() {
         setErrorMessage(errorMsg);
         setShowErrorModal(true);
       } else if (user) {
-        console.log('✅ Usuario registrado exitosamente:', user.email);
+        console.log('✅ Usuario registrado exitosamente');
         // Si el registro es exitoso, ir directamente a selección de rol
         // Ya no mostramos modal porque el usuario ya está logueado
         router.replace('/(auth)/seleccion-rol');

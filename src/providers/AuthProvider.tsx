@@ -80,7 +80,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     const fetchSession = async () => {
       console.log(' Obteniendo sesión inicial...');
       const { data: { session } } = await supabase.auth.getSession();
-      console.log(' Sesión inicial:', session?.user?.email || 'No hay sesión');
+      console.log(' Sesión inicial:', session ? 'Con sesión' : 'No hay sesión');
       setSession(session);
       if (session) await fetchProfile(session.user.id);
       setLoading(false);
@@ -90,7 +90,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
     // 2. Escuchar cambios (login, logout) [9]
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('🔔 Auth state changed:', event, session?.user?.email || 'No session');
+      console.log('🔔 Auth state changed:', event, session ? 'Con sesión' : 'No session');
       setSession(session);
       if (session) {
         await fetchProfile(session.user.id);
