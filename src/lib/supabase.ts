@@ -32,11 +32,27 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
+// Adaptador seguro para SSR en Expo Web (Node no tiene `window`)
+const ssrSafeStorage = {
+  getItem: (key: string) => {
+    if (typeof window === 'undefined') return Promise.resolve(null);
+    return AsyncStorage.getItem(key);
+  },
+  setItem: (key: string, value: string) => {
+    if (typeof window === 'undefined') return Promise.resolve();
+    return AsyncStorage.setItem(key, value);
+  },
+  removeItem: (key: string) => {
+    if (typeof window === 'undefined') return Promise.resolve();
+    return AsyncStorage.removeItem(key);
+  },
+};
+
 // Un único cliente, que se importa desde el resto de la app.
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     // Dónde guardar la sesión (los tokens del usuario).
-    storage: AsyncStorage,
+    storage: ssrSafeStorage,
     // Renueva el token de acceso antes de que caduque.
     autoRefreshToken: true,
     // Guarda la sesión para no tener que iniciarla cada vez que se abre la app.
