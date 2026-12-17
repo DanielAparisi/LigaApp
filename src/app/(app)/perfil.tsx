@@ -3,23 +3,21 @@ import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StatusBar, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppColors, ThemePreference } from '../../constants/colors';
+import { ACCENT_COLORS, AppColors, getContrastTextColor, ThemePreference } from '../../constants/colors';
 import { Fonts } from '../../constants/fonts';
 import { useAuth } from '../../providers/AuthProvider';
 import { useTheme } from '../../providers/ThemeProvider';
 
 const THEMES: ThemePreference[] = ['Oscuro', 'Claro', 'Sistema'];
-const ACCENT_COLORS = ['#FF6B35', '#0F2942', '#22C55E', '#EAB308'] as const;
 
 export default function PerfilScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { session, role, fullName } = useAuth();
-  const { colors, isDark, themePreference, setThemePreference } = useTheme();
+  const { colors, isDark, themePreference, setThemePreference, accentColor, setAccentColor } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   // Estados locales todavía solo visuales
-  const [selectedAccent, setSelectedAccent] = useState<string>(ACCENT_COLORS[0]);
   const [notifyGoals, setNotifyGoals] = useState(true);
   const [notifyMatches, setNotifyMatches] = useState(true);
 
@@ -112,10 +110,26 @@ export default function PerfilScreen() {
               })}
             </View>
 
-            <Text style={[styles.fieldLabel, { marginTop: 14 }]}>Color destacado (próximamente)</Text>
+            <Text style={[styles.fieldLabel, { marginTop: 14 }]}>Color destacado</Text>
             <View style={styles.colorRow}>
+              <TouchableOpacity
+                style={[
+                  styles.autoColorChip,
+                  accentColor === null && styles.optionChipActive,
+                ]}
+                onPress={() => setAccentColor(null)}
+              >
+                <Text
+                  style={[
+                    styles.optionText,
+                    accentColor === null && styles.optionTextActive,
+                  ]}
+                >
+                  Auto
+                </Text>
+              </TouchableOpacity>
               {ACCENT_COLORS.map((color) => {
-                const active = selectedAccent === color;
+                const active = accentColor === color;
                 return (
                   <TouchableOpacity
                     key={color}
@@ -124,10 +138,16 @@ export default function PerfilScreen() {
                       { backgroundColor: color },
                       active && styles.colorDotActive,
                     ]}
-                    onPress={() => setSelectedAccent(color)}
+                    onPress={() => setAccentColor(color)}
                     accessibilityLabel={`Color ${color}`}
                   >
-                    {active && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
+                    {active && (
+                      <Ionicons
+                        name="checkmark"
+                        size={18}
+                        color={getContrastTextColor(color)}
+                      />
+                    )}
                   </TouchableOpacity>
                 );
               })}
@@ -317,7 +337,14 @@ const createStyles = (colors: AppColors) =>
       color: colors.text.secondary,
     },
     optionTextActive: { color: colors.text.onPrimary },
-    colorRow: { flexDirection: 'row', gap: 14, marginTop: 4 },
+    colorRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4 },
+    autoColorChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      backgroundColor: colors.background.primary,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
     colorDot: {
       width: 36,
       height: 36,
