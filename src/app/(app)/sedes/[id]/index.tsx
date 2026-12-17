@@ -50,6 +50,22 @@ interface MenuOption {
   permission: string;
 }
 
+const SEDE_TEAMS_PREVIEW: Record<string, { id: string; name: string; division: string; players: number }[]> = {
+  '1': [
+    { id: '1', name: 'Atlético Barrio', division: '1ª Div', players: 14 },
+    { id: '2', name: 'Rayo Alcarria', division: '1ª Div', players: 13 },
+    { id: '3', name: 'Deportivo Centro', division: '1ª Div', players: 15 },
+    { id: '4', name: 'Real F7', division: '1ª Div', players: 12 },
+    { id: '5', name: 'Inter Barrio', division: '2ª Div', players: 14 },
+  ],
+  '2': [
+    { id: '1', name: 'Atlético Barrio', division: '1ª Div', players: 13 },
+    { id: '2', name: 'Rayo Alcarria', division: '1ª Div', players: 14 },
+    { id: '3', name: 'Inter Barrio', division: '2ª Div', players: 12 },
+    { id: '4', name: 'Furia Roja', division: '2ª Div', players: 13 },
+  ],
+};
+
 export default function SedeHomePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -124,6 +140,38 @@ export default function SedeHomePage() {
                 <Text style={styles.standingsPts}>{row.pts} pts</Text>
               </View>
             ))}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.teamsPreview}
+            onPress={() => openSection('equipos')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.standingsHeader}>
+              <Text style={styles.standingsTitle}>Equipos de la sede</Text>
+              <Text style={styles.standingsLink}>Ver todos →</Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.teamsStrip}
+            >
+              {(SEDE_TEAMS_PREVIEW[id] ?? SEDE_TEAMS_PREVIEW['1']).map((team) => (
+                <View key={team.id} style={styles.teamChip}>
+                  <View style={styles.teamChipBadge}>
+                    <Text style={styles.teamChipBadgeText}>
+                      {team.name.slice(0, 2).toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text style={styles.teamChipName} numberOfLines={1}>
+                    {team.name}
+                  </Text>
+                  <Text style={styles.teamChipMeta}>
+                    {team.division} · {team.players} jug.
+                  </Text>
+                </View>
+              ))}
+            </ScrollView>
           </TouchableOpacity>
 
           {availableQuickActions.length > 0 && (
@@ -246,6 +294,42 @@ const createStyles = (colors: AppColors) =>
     standingsTeam: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text.primary },
     standingsMeta: { fontSize: 12, color: colors.text.secondary },
     standingsPts: { fontFamily: Fonts.display, fontSize: 18, color: colors.text.primary },
+    teamsPreview: {
+      padding: 14,
+      gap: 10,
+      backgroundColor: colors.background.secondary,
+      borderLeftWidth: 4,
+      borderLeftColor: colors.primary,
+    },
+    teamsStrip: { gap: 10, paddingTop: 2 },
+    teamChip: {
+      width: 132,
+      padding: 10,
+      gap: 6,
+      backgroundColor: colors.background.primary,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    teamChipBadge: {
+      width: 30,
+      height: 30,
+      borderRadius: 4,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    teamChipBadgeText: {
+      fontSize: 11,
+      fontWeight: '800',
+      color: colors.text.onPrimary,
+    },
+    teamChipName: {
+      fontFamily: Fonts.heading,
+      fontSize: 15,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+    },
+    teamChipMeta: { fontSize: 11, color: colors.text.secondary },
     quickActions: { flexDirection: 'row', gap: 8 },
     quickAction: {
       flex: 1,
