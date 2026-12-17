@@ -55,10 +55,11 @@ type AuthContextType = {
   session: Session | null;
   loading: boolean;
   role: string | null;
+  fullName: string | null;
   isAdmin: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<{ error: any; cancelled?: boolean }>;
-  signUp: (email: string, password: string) => Promise<{ error: any; user?: any; session?: Session | null }>;
+  signUp: (email: string, password: string, fullName?: string) => Promise<{ error: any; user?: any; session?: Session | null }>;
   signOut: () => Promise<void>;
   updateRole: (newRole: 'jugador' | 'arbitro' | 'espectador') => Promise<{ error: any }>;
   hasPermission: (action: string) => boolean;
@@ -68,6 +69,7 @@ const AuthContext = createContext<AuthContextType>({
   session: null,
   loading: true,
   role: null,
+  fullName: null,
   isAdmin: false,
   signIn: async () => ({ error: null }),
   signInWithGoogle: async () => ({ error: null }),
@@ -82,6 +84,7 @@ export const useAuth = () => useContext(AuthContext);
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<string | null>(null);
+  const [fullName, setFullName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -92,7 +95,11 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         const { data: { session } } = await supabase.auth.getSession();
         console.log(' Sesión inicial:', session ? 'Con sesión' : 'No hay sesión');
         setSession(session);
-        if (session) await fetchProfile(session.user.id);
+        if (session) {
+          const metaName =
+            session.user.user_metadata?.full_name ?? session.user.user_metadata?.name ?? null;
+          await fetchProfile(session.user.id, metaName);
+        }
       } catch (e) {
         console.error('Error fetching initial session:', e);
       } finally {
@@ -108,10 +115,13 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       if (session) {
         setLoading(true);
         setSession(session);
-        await fetchProfile(session.user.id);
+        const metaName =
+          session.user.user_metadata?.full_name ?? session.user.user_metadata?.name ?? null;
+        await fetchProfile(session.user.id, metaName);
       } else {
         setSession(null);
         setRole(null);
+        setFullName(null);
       }
       setLoading(false);
     });
@@ -119,12 +129,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     return () => subscription.unsubscribe();
   }, []);
 
-  // Buscar el rol en la tabla 'profiles'
-  const fetchProfile = async (userId: string) => {
+  // Buscar el rol y nombre en la tabla 'profiles'
+  const fetchProfile = async (userId: string, fallbackName?: string | null) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, full_name')
         .eq('id', userId)
         .single();
       
@@ -134,16 +144,21 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           console.log('Perfil no encontrado, creando...');
           const { error: upsertError } = await supabase
             .from('profiles')
-            .upsert({ id: userId, role: null }, { onConflict: 'id', ignoreDuplicates: true });
+            .upsert(
+              { id: userId, role: null, full_name: fallbackName ?? null },
+              { onConflict: 'id', ignoreDuplicates: true }
+            );
           if (upsertError) {
             console.error('Error creating profile:', upsertError);
           }
           setRole(null);
+          setFullName(fallbackName ?? null);
         } else {
           console.error('Error fetching profile:', error);
         }
       } else if (data) {
         setRole(data.role);
+        setFullName(data.full_name ?? fallbackName ?? null);
       }
     } catch (e) {
       console.error('Error in fetchProfile:', e);
@@ -223,20 +238,22 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   };
 
   // Función para registrarse
-  const signUp = async (email: string, password: string) => {
+  const signUp = async (email: string, password: string, name?: string) => {
     try {
+      const trimmedName = name?.trim() || undefined;
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: undefined, // Deshabilitar confirmación de email
+          data: trimmedName ? { full_name: trimmedName } : undefined,
         }
       });
 
       // Si Supabase nos devuelve una sesión inmediatamente (email confirm desactivado), la guardamos
       if (data.session) {
         setSession(data.session);
-        await fetchProfile(data.session.user.id);
+        await fetchProfile(data.session.user.id, trimmedName ?? null);
       }
 
       return { error, user: data.user, session: data.session };
@@ -275,6 +292,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       }
       setSession(null);
       setRole(null);
+      setFullName(null);
     } catch (error) {
       console.error('Error signing out:', error);
     }
@@ -302,6 +320,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       session,
       loading,
       role,
+      fullName,
       isAdmin: normalizedRole === 'admin' || normalizedRole === 'arbitro',
       signIn,
       signInWithGoogle,

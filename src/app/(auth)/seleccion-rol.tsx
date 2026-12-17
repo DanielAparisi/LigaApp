@@ -1,33 +1,53 @@
-/**
- * 🎯 PANTALLA DE SELECCIÓN DE ROL
- * 
- * RUTA: /(auth)/seleccion-rol
- * OBJETIVO: Usuario elige su rol en la aplicación
- * 
- * QUÉ IMPLEMENTAR:
- * 1. Tres opciones de rol:
- *    - Árbitro: Puede editar actas, añadir goles/tarjetas
- *    - Jugador: Puede ver sus estadísticas, equipos
- *    - Espectador: Solo visualización
- * 2. Guardar rol en tabla 'profiles' de Supabase
- * 3. Descripción clara de cada rol
- * 4. Redirect a /(app)/sedes tras selección
- * 
- * COMPONENTES:
- * - Cards para cada rol con descripción
- * - TouchableOpacity para selección
- * - Iconos representativos de cada rol
- */
-
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DiagonalBlock } from '../../components/DiagonalBlock';
+import { Colors } from '../../constants/colors';
+import { Fonts } from '../../constants/fonts';
 import { useAuth } from '../../providers/AuthProvider';
+
+type RoleOption = {
+  id: 'arbitro' | 'jugador' | 'espectador';
+  title: string;
+  description: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  accent: string;
+  features: string[];
+};
+
+const ROLES: RoleOption[] = [
+  {
+    id: 'arbitro',
+    title: 'Árbitro',
+    description: 'Controla los partidos, edita actas y registra goles y tarjetas',
+    icon: 'flag',
+    accent: Colors.roles.arbitro,
+    features: ['Editar actas de partidos', 'Registrar goles y tarjetas', 'Control del juego'],
+  },
+  {
+    id: 'jugador',
+    title: 'Jugador',
+    description: 'Accede a tus estadísticas personales, equipos y rendimiento',
+    icon: 'person',
+    accent: Colors.roles.jugador,
+    features: ['Ver estadísticas personales', 'Seguir tu equipo', 'Historial de partidos'],
+  },
+  {
+    id: 'espectador',
+    title: 'Espectador',
+    description: 'Disfruta siguiendo la liga, resultados y clasificaciones',
+    icon: 'eye',
+    accent: Colors.roles.espectador,
+    features: ['Ver todos los partidos', 'Seguir clasificaciones', 'Estadísticas generales'],
+  },
+];
 
 export default function SeleccionRol() {
   const { session, updateRole: persistRole } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -62,228 +82,142 @@ export default function SeleccionRol() {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
-      
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.iconContainer}>
-            <Ionicons name="football" size={40} color="#FF6B35" />
+    <>
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.primary} />
+      <View style={styles.container}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
+            <DiagonalBlock height={insets.top + 260} />
+            <Text style={styles.title}>{'Elige\ntu rol'}</Text>
+            <View style={styles.tag}>
+              <Text style={styles.tagText}>¿Quién eres en la liga?</Text>
+            </View>
           </View>
-          <Text style={styles.title}>¿Quién eres en la liga?</Text>
-          <Text style={styles.subtitle}>Selecciona tu rol para personalizar tu experiencia</Text>
-        </View>
 
-        {/* Roles Cards */}
-        <View style={styles.rolesContainer}>
-          {/* Árbitro */}
-          <TouchableOpacity 
-            style={[
-              styles.roleCard,
-              selectedRole === 'arbitro' && styles.roleCardSelected
-            ]} 
-            onPress={() => updateRole('arbitro')}
-            activeOpacity={0.8}
-            disabled={isProcessing}
-          >
-            <View style={styles.roleIconContainer}>
-              {selectedRole === 'arbitro' ? (
-                <ActivityIndicator size="small" color="#FF6B35" />
-              ) : (
-                <Ionicons name="flag" size={32} color="#FF6B35" />
-              )}
-            </View>
-            <Text style={styles.roleTitle}>Árbitro</Text>
-            <Text style={styles.roleDescription}>
-              Controla los partidos, edita actas y registra goles, tarjetas y eventos del juego
+          <View style={styles.rolesContainer}>
+            {ROLES.map((item) => {
+              const isSelected = selectedRole === item.id;
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[
+                    styles.roleCard,
+                    { borderLeftColor: item.accent },
+                    isSelected && styles.roleCardSelected,
+                  ]}
+                  onPress={() => updateRole(item.id)}
+                  activeOpacity={0.85}
+                  disabled={isProcessing}
+                >
+                  <View style={styles.roleTop}>
+                    <View style={[styles.roleIconBox, { backgroundColor: Colors.background.primary }]}>
+                      {isSelected ? (
+                        <ActivityIndicator size="small" color={Colors.primary} />
+                      ) : (
+                        <Ionicons name={item.icon} size={26} color={item.accent} />
+                      )}
+                    </View>
+                    <View style={styles.roleHeaderText}>
+                      <Text style={styles.roleTitle}>{item.title}</Text>
+                      <Text style={styles.roleDescription}>{item.description}</Text>
+                    </View>
+                    <Ionicons name="arrow-forward" size={20} color={Colors.primary} />
+                  </View>
+
+                  <View style={styles.roleFeatures}>
+                    {item.features.map((feat) => (
+                      <Text key={feat} style={styles.featureText}>
+                        • {feat}
+                      </Text>
+                    ))}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 24) }]}>
+            <Text style={styles.footerText}>
+              Podrás cambiar tu rol más tarde desde tu perfil
             </Text>
-            <View style={styles.roleFeatures}>
-              <Text style={styles.featureText}>• Editar actas de partidos</Text>
-              <Text style={styles.featureText}>• Registrar goles y tarjetas</Text>
-              <Text style={styles.featureText}>• Control total del juego</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* Jugador */}
-          <TouchableOpacity 
-            style={[
-              styles.roleCard,
-              selectedRole === 'jugador' && styles.roleCardSelected
-            ]} 
-            onPress={() => updateRole('jugador')}
-            activeOpacity={0.8}
-            disabled={isProcessing}
-          >
-            <View style={styles.roleIconContainer}>
-              {selectedRole === 'jugador' ? (
-                <ActivityIndicator size="small" color="#FF6B35" />
-              ) : (
-                <Ionicons name="person" size={32} color="#FF6B35" />
-              )}
-            </View>
-            <Text style={styles.roleTitle}>Jugador</Text>
-            <Text style={styles.roleDescription}>
-              Accede a tus estadísticas personales, equipos y sigue tu rendimiento
-            </Text>
-            <View style={styles.roleFeatures}>
-              <Text style={styles.featureText}>• Ver estadísticas personales</Text>
-              <Text style={styles.featureText}>• Seguir tu equipo</Text>
-              <Text style={styles.featureText}>• Historial de partidos</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* Espectador */}
-          <TouchableOpacity 
-            style={[
-              styles.roleCard,
-              selectedRole === 'espectador' && styles.roleCardSelected
-            ]} 
-            onPress={() => updateRole('espectador')}
-            activeOpacity={0.8}
-            disabled={isProcessing}
-          >
-            <View style={styles.roleIconContainer}>
-              {selectedRole === 'espectador' ? (
-                <ActivityIndicator size="small" color="#FF6B35" />
-              ) : (
-                <Ionicons name="eye" size={32} color="#FF6B35" />
-              )}
-            </View>
-            <Text style={styles.roleTitle}>Espectador</Text>
-            <Text style={styles.roleDescription}>
-              Disfruta siguiendo la liga, resultados y estadísticas generales
-            </Text>
-            <View style={styles.roleFeatures}>
-              <Text style={styles.featureText}>• Ver todos los partidos</Text>
-              <Text style={styles.featureText}>• Seguir clasificaciones</Text>
-              <Text style={styles.featureText}>• Estadísticas generales</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            Podrás cambiar tu rol más tarde en la configuración
-          </Text>
-        </View>
-      </ScrollView>
-    </View>
+          </View>
+        </ScrollView>
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#1a1a1a',
-  },
-  scrollContainer: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingVertical: 40,
-  },
+  container: { flex: 1, backgroundColor: Colors.background.primary },
+  scrollContainer: { flexGrow: 1 },
   header: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  iconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#2a2a2a',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
-    borderWidth: 2,
-    borderColor: '#FF6B35',
+    minHeight: 260,
+    paddingHorizontal: 24,
+    justifyContent: 'flex-end',
+    paddingBottom: 20,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginBottom: 8,
+    fontFamily: Fonts.display,
+    fontSize: 72,
+    lineHeight: 70,
+    textTransform: 'uppercase',
+    color: Colors.text.onPrimary,
   },
-  subtitle: {
+  tag: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    backgroundColor: Colors.background.primary,
+    transform: [{ skewX: '-10deg' }],
+  },
+  tagText: {
+    fontFamily: Fonts.heading,
     fontSize: 16,
-    color: '#CCCCCC',
-    textAlign: 'center',
-    lineHeight: 22,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
   },
-  rolesContainer: {
-    gap: 20,
-  },
+  rolesContainer: { paddingHorizontal: 24, paddingTop: 8, gap: 14 },
   roleCard: {
-    backgroundColor: '#2a2a2a',
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#3a3a3a',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  roleIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(255, 107, 53, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 107, 53, 0.3)',
-  },
-  roleTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#FF6B35',
-    marginBottom: 8,
-  },
-  roleDescription: {
-    fontSize: 16,
-    color: '#CCCCCC',
-    lineHeight: 22,
-    marginBottom: 16,
-  },
-  roleFeatures: {
-    gap: 6,
-  },
-  featureText: {
-    fontSize: 14,
-    color: '#999999',
-    lineHeight: 20,
-  },
-  footer: {
-    marginTop: 40,
-    alignItems: 'center',
-  },
-  footerText: {
-    fontSize: 14,
-    color: '#888888',
-    textAlign: 'center',
-    fontStyle: 'italic',
+    backgroundColor: Colors.background.secondary,
+    borderLeftWidth: 6,
+    padding: 18,
+    gap: 12,
   },
   roleCardSelected: {
-    borderColor: '#FF6B35',
-    backgroundColor: '#2f2f2f',
-    transform: [{ scale: 0.98 }],
+    borderColor: Colors.primary,
+    borderWidth: 2,
+    borderLeftWidth: 6,
   },
-  loadingContainer: {
+  roleTop: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 14,
+  },
+  roleIconBox: {
+    width: 50,
+    height: 50,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
   },
-  loadingText: {
-    fontSize: 14,
-    color: '#FF6B35',
-    fontWeight: '500',
+  roleHeaderText: { flex: 1, gap: 2 },
+  roleTitle: {
+    fontFamily: Fonts.display,
+    fontSize: 28,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
   },
+  roleDescription: { color: Colors.text.secondary, fontSize: 13, lineHeight: 18 },
+  roleFeatures: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    paddingTop: 10,
+    gap: 4,
+  },
+  featureText: { color: Colors.text.secondary, fontSize: 13 },
+  footer: { paddingHorizontal: 24, paddingTop: 20, alignItems: 'center' },
+  footerText: { color: Colors.text.disabled, fontSize: 13, textAlign: 'center' },
 });

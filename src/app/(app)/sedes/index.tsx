@@ -53,7 +53,7 @@ export default function SedesScreen() {
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [selectedSede, setSelectedSede] = useState<Sede | null>(null);
-  const { role, signOut } = useAuth();
+  const { role, fullName, signOut } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -131,9 +131,14 @@ export default function SedesScreen() {
       <View style={styles.headerTop}>
         <Text style={styles.greeting}>
           Hola,{' '}
-          {role === 'arbitro' ? 'árbitro' :
-           role === 'jugador' ? 'jugador' :
-           role === 'espectador' ? 'espectador' : 'usuario'}
+          {fullName ||
+            (role === 'arbitro'
+              ? 'árbitro'
+              : role === 'jugador'
+              ? 'jugador'
+              : role === 'espectador'
+              ? 'espectador'
+              : 'usuario')}
         </Text>
         <View style={styles.headerActions}>
           <TouchableOpacity

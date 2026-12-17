@@ -13,7 +13,7 @@ const ACCENT_COLORS = ['#FF6B35', '#22C55E', '#3B82F6', '#EAB308'] as const;
 export default function PerfilScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { session, role } = useAuth();
+  const { session, role, fullName } = useAuth();
 
   // Estados locales puramente visuales (sin persistencia todavía)
   const [selectedTheme, setSelectedTheme] = useState<(typeof THEMES)[number]>('Oscuro');
@@ -70,6 +70,7 @@ export default function PerfilScreen() {
             <Ionicons name="person" size={34} color={Colors.text.onPrimary} />
           </View>
           <View style={styles.profileInfo}>
+            {fullName ? <Text style={styles.profileName} numberOfLines={1}>{fullName}</Text> : null}
             <Text style={styles.profileEmail} numberOfLines={1}>
               {session?.user?.email ?? 'usuario@liga.app'}
             </Text>
@@ -245,8 +246,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  profileInfo: { flex: 1, gap: 6 },
-  profileEmail: { color: Colors.text.primary, fontSize: 15, fontWeight: '700' },
+  profileInfo: { flex: 1, gap: 4 },
+  profileName: {
+    fontFamily: Fonts.heading,
+    fontSize: 22,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
+  },
+  profileEmail: { color: Colors.text.secondary, fontSize: 13 },
   rolePill: {
     alignSelf: 'flex-start',
     paddingHorizontal: 10,

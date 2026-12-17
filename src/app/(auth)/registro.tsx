@@ -20,6 +20,7 @@ import { getAuthErrorMessage } from '../../utils/authErrors';
 import { getPasswordValidationError } from '../../utils/passwordValidation';
 
 export default function RegistroScreen() {
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -35,8 +36,14 @@ export default function RegistroScreen() {
 
   const handleSignUp = async () => {
     // Validaciones
-    if (!email.trim() || !password.trim() || !confirmPassword.trim()) {
+    if (!fullName.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
       setErrorMessage('Por favor completa todos los campos');
+      setShowErrorModal(true);
+      return;
+    }
+
+    if (fullName.trim().length < 2) {
+      setErrorMessage('El nombre o usuario debe tener al menos 2 caracteres.');
       setShowErrorModal(true);
       return;
     }
@@ -66,7 +73,7 @@ export default function RegistroScreen() {
     setIsLoading(true);
     
     try {
-      const { error, user, session } = await signUp(email.trim(), password);
+      const { error, user, session } = await signUp(email.trim(), password, fullName.trim());
 
       if (error) {
         console.log('❌ Error de registro:', error);
@@ -125,6 +132,25 @@ export default function RegistroScreen() {
 
           {/* Form Section */}
           <View style={styles.formContainer}>
+            {/* Name / Username Input */}
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Nombre o Usuario</Text>
+              <View style={styles.inputWrapper}>
+                <Ionicons name="person-outline" size={20} color="#666" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Tu nombre o apodo"
+                  placeholderTextColor="#666"
+                  value={fullName}
+                  onChangeText={setFullName}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  autoComplete="name"
+                  textContentType="name"
+                />
+              </View>
+            </View>
+
             {/* Email Input */}
             <View style={styles.inputContainer}>
               <Text style={styles.label}>Correo Electrónico</Text>
@@ -218,7 +244,7 @@ export default function RegistroScreen() {
             <TouchableOpacity 
               style={[
                 styles.registerButton, 
-                (isLoading || !email.trim() || !password.trim() || !confirmPassword.trim()) && styles.registerButtonDisabled
+                (isLoading || !fullName.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) && styles.registerButtonDisabled
               ]}
               onPress={handleSignUp}
               disabled={isLoading || !email.trim() || !password.trim() || !confirmPassword.trim()}

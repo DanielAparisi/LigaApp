@@ -2,50 +2,56 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 import {
-    ActivityIndicator,
-    Animated,
-    Image,
-    StatusBar,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Animated,
+  Image,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DiagonalBlock } from '../components/DiagonalBlock';
+import { Colors } from '../constants/colors';
+import { Fonts } from '../constants/fonts';
 import { useAuth } from '../providers/AuthProvider';
 
 export default function IndexScreen() {
   const { session, role, loading } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
-  const scaleAnim = React.useRef(new Animated.Value(0.8)).current;
+  const scaleAnim = React.useRef(new Animated.Value(0.88)).current;
+  const progressAnim = React.useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Animación de entrada
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 1000,
+        duration: 700,
         useNativeDriver: true,
       }),
       Animated.timing(scaleAnim, {
         toValue: 1,
-        duration: 800,
+        duration: 600,
         useNativeDriver: true,
       }),
+      Animated.timing(progressAnim, {
+        toValue: 1,
+        duration: 1400,
+        useNativeDriver: false,
+      }),
     ]).start();
-  }, [fadeAnim, scaleAnim]);
+  }, [fadeAnim, scaleAnim, progressAnim]);
 
   useEffect(() => {
     if (!loading) {
-      // Agregar un pequeño delay para mostrar la animación
       const timeout = setTimeout(() => {
         if (!session) {
-          // No autenticado -> Login
           router.replace('/(auth)/login');
         } else if (!role) {
-          // Autenticado pero sin rol -> Selección de rol
           router.replace('/(auth)/seleccion-rol');
         } else {
-          // Autenticado y con rol -> App principal
           router.replace('/(app)/sedes');
         }
       }, 1500);
@@ -54,51 +60,58 @@ export default function IndexScreen() {
     }
   }, [loading, session, role, router]);
 
+  const progressWidth = progressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['15%', '100%'],
+  });
+
   return (
     <>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
+      <StatusBar barStyle="dark-content" backgroundColor={Colors.primary} />
       <View style={styles.container}>
-        {/* Logo Section */}
-        <Animated.View 
+        <DiagonalBlock height={insets.top + 360} />
+
+        <Animated.View
           style={[
-            styles.logoContainer,
+            styles.hero,
             {
+              paddingTop: insets.top + 48,
               opacity: fadeAnim,
-              transform: [{ scale: scaleAnim }]
-            }
+              transform: [{ scale: scaleAnim }],
+            },
           ]}
         >
-          <View style={styles.logoBackground}>
-            <Image 
-              source={require('../../assets/images/logoA+7Naranja.jpg')}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
-          </View>
-          
-          <View style={styles.titleContainer}>
-            <Text style={styles.title}>Liga A + 7</Text>
-            <Text style={styles.subtitle}>Tu liga de barrio</Text>
+          <Image
+            source={require('../../assets/images/logoA+7Naranja.jpg')}
+            style={styles.logo}
+            resizeMode="cover"
+            accessibilityLabel="Logo Liga A+7"
+          />
+
+          <Text style={styles.title}>{'Liga\nA + 7'}</Text>
+
+          <View style={styles.tag}>
+            <Text style={styles.tagText}>Tu liga de barrio · Fútbol 7</Text>
           </View>
         </Animated.View>
 
-        {/* Loading Section */}
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator 
-            size="large" 
-            color="#FF6B35" 
-            style={styles.spinner}
-          />
-          <Text style={styles.loadingText}>
-            {loading ? 'Iniciando...' : 'Redirigiendo...'}
-          </Text>
+        <View style={styles.loadingSection}>
+          <View style={styles.progressTrack}>
+            <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
+          </View>
+
+          <View style={styles.loadingRow}>
+            <ActivityIndicator size="small" color={Colors.primary} />
+            <Text style={styles.loadingText}>
+              {loading ? 'Iniciando sesión...' : 'Entrando al campo...'}
+            </Text>
+          </View>
         </View>
 
-        {/* Footer */}
-        <View style={styles.footer}>
-          <View style={styles.versionContainer}>
-            <Ionicons name="football" size={16} color="#666" />
-            <Text style={styles.versionText}>v1.0.0</Text>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 24) }]}>
+          <View style={styles.versionBadge}>
+            <Ionicons name="football" size={14} color={Colors.primary} />
+            <Text style={styles.versionText}>V1.0.0</Text>
           </View>
         </View>
       </View>
@@ -109,87 +122,84 @@ export default function IndexScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: Colors.background.primary,
+    justifyContent: 'space-between',
     paddingHorizontal: 24,
   },
-  logoContainer: {
-    alignItems: 'center',
-    marginBottom: 60,
+  hero: {
+    alignItems: 'flex-start',
+    gap: 14,
   },
-  logoBackground: {
-    width: 140,
-    height: 140,
-    backgroundColor: '#2a2a2a',
-    borderRadius: 70,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 32,
-    shadowColor: '#FF6B35',
-    shadowOffset: {
-      width: 0,
-      height: 8,
-    },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 16,
-    borderWidth: 3,
-    borderColor: '#FF6B35',
-  },
-  logoImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-  },
-  titleContainer: {
-    alignItems: 'center',
+  logo: {
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    borderWidth: 5,
+    borderColor: Colors.background.primary,
+    marginBottom: 8,
   },
   title: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    marginBottom: 8,
-    textAlign: 'center',
-    letterSpacing: 1,
+    fontFamily: Fonts.display,
+    fontSize: 82,
+    lineHeight: 80,
+    textTransform: 'uppercase',
+    color: Colors.text.onPrimary,
   },
-  subtitle: {
-    fontSize: 18,
-    color: '#FF6B35',
-    textAlign: 'center',
-    fontWeight: '500',
+  tag: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    backgroundColor: Colors.background.primary,
+    transform: [{ skewX: '-10deg' }],
   },
-  loadingContainer: {
-    alignItems: 'center',
-    marginBottom: 80,
+  tagText: {
+    fontFamily: Fonts.heading,
+    fontSize: 17,
+    textTransform: 'uppercase',
+    color: Colors.text.primary,
   },
-  spinner: {
-    marginBottom: 16,
+  loadingSection: {
+    width: '100%',
+    gap: 14,
   },
-  loadingText: {
-    color: '#888',
-    fontSize: 16,
-    fontWeight: '500',
+  progressTrack: {
+    width: '100%',
+    height: 6,
+    backgroundColor: Colors.background.secondary,
+    overflow: 'hidden',
   },
-  footer: {
-    position: 'absolute',
-    bottom: 40,
-    alignItems: 'center',
+  progressFill: {
+    height: '100%',
+    backgroundColor: Colors.primary,
   },
-  versionContainer: {
+  loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#2a2a2a',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#3a3a3a',
+    gap: 10,
+  },
+  loadingText: {
+    fontFamily: Fonts.heading,
+    fontSize: 18,
+    textTransform: 'uppercase',
+    color: Colors.text.secondary,
+    letterSpacing: 0.5,
+  },
+  footer: {
+    alignItems: 'flex-start',
+  },
+  versionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: Colors.background.secondary,
+    borderLeftWidth: 4,
+    borderLeftColor: Colors.primary,
   },
   versionText: {
-    color: '#666',
-    fontSize: 12,
-    marginLeft: 6,
-    fontWeight: '500',
+    fontFamily: Fonts.heading,
+    fontSize: 14,
+    color: Colors.text.secondary,
+    letterSpacing: 1,
   },
 });
