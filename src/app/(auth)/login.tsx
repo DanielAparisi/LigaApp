@@ -43,7 +43,7 @@ export default function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<FormMessageContent | null>(null);
   
-  const { signIn, signInWithGoogle } = useAuth();
+  const { signIn, signInWithGoogle, skipLoginAsAdmin } = useAuth();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -265,6 +265,17 @@ export default function LoginScreen() {
                 </TouchableOpacity>
               ))}
             </View>
+
+            {__DEV__ && (
+              <TouchableOpacity
+                style={styles.admButton}
+                onPress={skipLoginAsAdmin}
+                accessibilityLabel="admButton"
+              >
+                <Ionicons name="flash-outline" size={18} color={Colors.primary} />
+                <Text style={styles.admButtonText}>admButton</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
@@ -380,6 +391,23 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   socialText: { fontFamily: Fonts.heading, fontSize: 20, textTransform: 'uppercase', color: Colors.text.primary },
+  admButton: {
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: Colors.primary,
+    backgroundColor: Colors.background.secondary,
+  },
+  admButtonText: {
+    fontFamily: Fonts.heading,
+    fontSize: 16,
+    color: Colors.primary,
+    letterSpacing: 0.5,
+  },
   footer: {
     marginTop: 'auto',
     paddingTop: 16,

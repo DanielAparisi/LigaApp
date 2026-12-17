@@ -12,28 +12,29 @@ import AuthProvider, { useAuth } from '../providers/AuthProvider';
 //import QueryProvider from '../providers/QueryProvider';
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { session, role, loading } = useAuth();
+  const { session, role, loading, isDevBypass } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
     if (loading) return;
 
+    const isAuthenticated = Boolean(session || isDevBypass);
     const inAppGroup = segments[0] === '(app)';
     const inLoginOrRegister =
       segments[0] === '(auth)' && (segments[1] === 'login' || segments[1] === 'registro');
 
-    if (!session && inAppGroup) {
+    if (!isAuthenticated && inAppGroup) {
       // Si el usuario cierra sesión y está dentro de la app, redirigir al login
       router.replace('/(auth)/login');
-    } else if (session && !role && (inAppGroup || inLoginOrRegister)) {
+    } else if (isAuthenticated && !role && (inAppGroup || inLoginOrRegister)) {
       // Si está autenticado pero sin rol, redirigir a selección de rol
       router.replace('/(auth)/seleccion-rol');
-    } else if (session && role && inLoginOrRegister) {
+    } else if (isAuthenticated && role && inLoginOrRegister) {
       // Si ya tiene sesión y rol, entrar directamente a la app
       router.replace('/(app)/sedes');
     }
-  }, [session, role, loading, segments, router]);
+  }, [session, role, loading, isDevBypass, segments, router]);
 
   return <>{children}</>;
 }

@@ -57,10 +57,12 @@ type AuthContextType = {
   role: string | null;
   fullName: string | null;
   isAdmin: boolean;
+  isDevBypass: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<{ error: any; cancelled?: boolean }>;
   signUp: (email: string, password: string, fullName?: string) => Promise<{ error: any; user?: any; session?: Session | null }>;
   signOut: () => Promise<void>;
+  skipLoginAsAdmin: () => void;
   updateRole: (newRole: 'jugador' | 'arbitro' | 'espectador') => Promise<{ error: any }>;
   hasPermission: (action: string) => boolean;
 };
@@ -71,10 +73,12 @@ const AuthContext = createContext<AuthContextType>({
   role: null,
   fullName: null,
   isAdmin: false,
+  isDevBypass: false,
   signIn: async () => ({ error: null }),
   signInWithGoogle: async () => ({ error: null }),
   signUp: async () => ({ error: null, user: null, session: null }),
   signOut: async () => {},
+  skipLoginAsAdmin: () => {},
   updateRole: async () => ({ error: null }),
   hasPermission: () => false,
 });
@@ -85,6 +89,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [fullName, setFullName] = useState<string | null>(null);
+  const [isDevBypass, setIsDevBypass] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -282,9 +287,18 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     }
   };
 
+  // Acceso rápido de desarrollo para saltar el login en pruebas
+  const skipLoginAsAdmin = () => {
+    if (!__DEV__) return;
+    setIsDevBypass(true);
+    setRole('admin');
+    setFullName('Admin Demo');
+  };
+
   // Función para cerrar sesión
   const signOut = async () => {
     try {
+      setIsDevBypass(false);
       const { error } = await supabase.auth.signOut();
       if (error) {
         console.error('Error signing out:', error);
@@ -322,10 +336,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       role,
       fullName,
       isAdmin: normalizedRole === 'admin' || normalizedRole === 'arbitro',
+      isDevBypass,
       signIn,
       signInWithGoogle,
       signUp,
       signOut,
+      skipLoginAsAdmin,
       updateRole,
       hasPermission
     }}>
