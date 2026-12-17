@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../../providers/AuthProvider';
 import { getAuthErrorMessage } from '../../utils/authErrors';
+import { getPasswordValidationError } from '../../utils/passwordValidation';
 
 export default function RegistroScreen() {
   const [email, setEmail] = useState('');
@@ -54,15 +55,9 @@ export default function RegistroScreen() {
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMessage('La contraseña debe tener al menos 6 caracteres');
-      setShowErrorModal(true);
-
-      return;
-    }
-
-    if (!/[a-záéíóúüñ]/.test(password)) {
-      setErrorMessage('No has puesto ninguna letra minúscula en la contraseña.');
+    const passwordError = getPasswordValidationError(password, email);
+    if (passwordError) {
+      setErrorMessage(passwordError);
       setShowErrorModal(true);
 
       return;
@@ -213,9 +208,10 @@ export default function RegistroScreen() {
 
             {/* Password Requirements */}
             <View style={styles.passwordRequirements}>
-              <Text style={styles.requirementText}>• Mínimo 6 caracteres</Text>
-              <Text style={styles.requirementText}>• Incluye al menos una letra minúscula</Text>
-              <Text style={styles.requirementText}>• Incluye números y letras para mayor seguridad</Text>
+              <Text style={styles.requirementText}>• Mínimo 6 caracteres (sin espacios)</Text>
+              <Text style={styles.requirementText}>• Al menos una minúscula y una mayúscula</Text>
+              <Text style={styles.requirementText}>• Al menos un número</Text>
+              <Text style={styles.requirementText}>• Al menos un carácter especial (!@#$%._-...)</Text>
             </View>
 
             {/* Register Button */}

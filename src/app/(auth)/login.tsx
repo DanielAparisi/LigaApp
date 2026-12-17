@@ -22,6 +22,7 @@ import { Fonts } from '../../constants/fonts';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../providers/AuthProvider';
 import { getAuthErrorMessage } from '../../utils/authErrors';
+import { getPasswordValidationError } from '../../utils/passwordValidation';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REMEMBERED_EMAIL_KEY = 'ligaapp:remembered_email';
@@ -31,9 +32,7 @@ function getValidationError(email: string, password: string): string | null {
   if (!email && !password) return 'Escribe tu correo y tu contraseña.';
   if (!email) return 'Escribe tu correo electrónico.';
   if (!EMAIL_PATTERN.test(email)) return 'El correo no es válido. Usa el formato nombre@dominio.com.';
-  if (!password) return 'Escribe tu contraseña.';
-  if (!/[a-záéíóúüñ]/.test(password)) return 'No has puesto ninguna letra minúscula en la contraseña.';
-  return null;
+  return getPasswordValidationError(password, email);
 }
 
 export default function LoginScreen() {
