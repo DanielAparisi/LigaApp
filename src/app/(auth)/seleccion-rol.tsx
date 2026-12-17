@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiagonalBlock } from '../../components/DiagonalBlock';
+import { FormMessage, FormMessageContent } from '../../components/FormMessage';
+import { LigaLogo } from '../../components/LigaLogo';
 import { AppColors } from '../../constants/colors';
 import { Fonts } from '../../constants/fonts';
 import { useAuth } from '../../providers/AuthProvider';
@@ -54,14 +56,16 @@ export default function SeleccionRol() {
   const insets = useSafeAreaInsets();
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [message, setMessage] = useState<FormMessageContent | null>(null);
 
   const updateRole = async (role: 'jugador' | 'arbitro' | 'espectador') => {
     if (!session) {
-      Alert.alert('Sesión expirada', 'Por favor inicia sesión nuevamente.');
+      setMessage({ type: 'error', text: 'Sesión expirada. Por favor inicia sesión nuevamente.' });
       router.replace('/(auth)/login');
       return;
     }
 
+    setMessage(null);
     setSelectedRole(role);
     setIsProcessing(true);
 
@@ -70,7 +74,7 @@ export default function SeleccionRol() {
 
       if (error) {
         console.error('Error updating role:', error);
-        Alert.alert('Error', 'No se pudo guardar tu rol. Inténtalo de nuevo.');
+        setMessage({ type: 'error', text: 'No se pudo guardar tu rol. Inténtalo de nuevo.' });
         setIsProcessing(false);
         setSelectedRole(null);
         return;
@@ -79,7 +83,7 @@ export default function SeleccionRol() {
       router.replace('/(app)/sedes');
     } catch (error) {
       console.error('Error updating role:', error);
-      Alert.alert('Error', 'Ocurrió un error inesperado. Inténtalo de nuevo.');
+      setMessage({ type: 'error', text: 'Ocurrió un error inesperado. Inténtalo de nuevo.' });
       setIsProcessing(false);
       setSelectedRole(null);
     }
@@ -94,7 +98,8 @@ export default function SeleccionRol() {
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
-            <DiagonalBlock height={insets.top + 260} />
+            <DiagonalBlock height={insets.top + 320} />
+            <LigaLogo size={88} style={[styles.logo, { top: insets.top + 24 }]} />
             <Text style={styles.title}>{'Elige\ntu rol'}</Text>
             <View style={styles.tag}>
               <Text style={styles.tagText}>¿Quién eres en la liga?</Text>
@@ -102,6 +107,7 @@ export default function SeleccionRol() {
           </View>
 
           <View style={styles.rolesContainer}>
+            {message && <FormMessage {...message} />}
             {roles.map((item) => {
               const isSelected = selectedRole === item.id;
               return (
@@ -159,15 +165,19 @@ const createStyles = (colors: AppColors) =>
     container: { flex: 1, backgroundColor: colors.background.primary },
     scrollContainer: { flexGrow: 1 },
     header: {
-      minHeight: 260,
+      minHeight: 320,
       paddingHorizontal: 24,
       justifyContent: 'flex-end',
       paddingBottom: 20,
     },
+    logo: {
+      position: 'absolute',
+      right: 24,
+    },
     title: {
       fontFamily: Fonts.display,
-      fontSize: 72,
-      lineHeight: 70,
+      fontSize: 78,
+      lineHeight: 76,
       textTransform: 'uppercase',
       color: colors.text.onPrimary,
     },
@@ -189,6 +199,7 @@ const createStyles = (colors: AppColors) =>
     roleCard: {
       backgroundColor: colors.background.secondary,
       borderLeftWidth: 6,
+      borderBottomRightRadius: 24,
       padding: 18,
       gap: 12,
     },

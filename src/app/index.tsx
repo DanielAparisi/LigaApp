@@ -4,7 +4,6 @@ import React, { useEffect, useMemo } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Image,
   StatusBar,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiagonalBlock } from '../components/DiagonalBlock';
+import { LigaLogo } from '../components/LigaLogo';
 import { AppColors } from '../constants/colors';
 import { Fonts } from '../constants/fonts';
 import { useAuth } from '../providers/AuthProvider';
@@ -84,12 +84,7 @@ export default function IndexScreen() {
             },
           ]}
         >
-          <Image
-            source={require('../../assets/images/logoA+7Naranja.jpg')}
-            style={styles.logo}
-            resizeMode="cover"
-            accessibilityLabel="Logo Liga A+7"
-          />
+          <LigaLogo size={108} style={styles.logo} />
 
           <Text style={styles.title}>{'Liga\nA + 7'}</Text>
 
@@ -135,11 +130,6 @@ const createStyles = (colors: AppColors) =>
       gap: 14,
     },
     logo: {
-      width: 108,
-      height: 108,
-      borderRadius: 54,
-      borderWidth: 5,
-      borderColor: colors.background.primary,
       marginBottom: 8,
     },
     title: {

@@ -3,7 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -17,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiagonalBlock } from '../../components/DiagonalBlock';
 import { FormMessage, FormMessageContent } from '../../components/FormMessage';
+import { LigaLogo } from '../../components/LigaLogo';
 import { AppColors } from '../../constants/colors';
 import { Fonts } from '../../constants/fonts';
 import { supabase } from '../../lib/supabase';
@@ -162,11 +162,7 @@ export default function LoginScreen() {
         >
           <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
             <DiagonalBlock height={insets.top + 360} />
-            <Image
-              source={require('../../../assets/images/logoA+7Naranja.jpg')}
-              style={[styles.logo, { top: insets.top + 24 }]}
-              accessibilityLabel="Logo Liga A+7"
-            />
+            <LigaLogo size={96} style={[styles.logo, { top: insets.top + 24 }]} />
             <Text style={styles.title}>{'Juega\ntu liga'}</Text>
             <View style={styles.tag}>
               <Text style={styles.tagText}>Liga A+7 · Fútbol 7 de barrio</Text>
@@ -303,11 +299,6 @@ const createStyles = (colors: AppColors) =>
     logo: {
       position: 'absolute',
       right: 24,
-      width: 96,
-      height: 96,
-      borderRadius: 48,
-      borderWidth: 5,
-      borderColor: colors.background.primary,
     },
     title: {
       fontFamily: Fonts.display,

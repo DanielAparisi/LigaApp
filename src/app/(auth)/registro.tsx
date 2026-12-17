@@ -3,7 +3,6 @@ import { Link, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -15,6 +14,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { LigaLogo } from '../../components/LigaLogo';
 import { useAuth } from '../../providers/AuthProvider';
 import { getAuthErrorMessage } from '../../utils/authErrors';
 import { getPasswordValidationError } from '../../utils/passwordValidation';
@@ -119,13 +119,7 @@ export default function RegistroScreen() {
         >
           {/* Header Section */}
           <View style={styles.header}>
-            <View style={styles.logoContainer}>
-              <Image 
-                source={require('../../../assets/images/logoA+7Naranja.jpg')}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
-            </View>
+            <LigaLogo size={80} borderWidth={2} />
             <Text style={styles.title}>Crear Cuenta</Text>
             <Text style={styles.subtitle}>Únete a la Liga A + 7</Text>
           </View>
