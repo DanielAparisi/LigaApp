@@ -20,13 +20,18 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     if (loading) return;
 
     const inAppGroup = segments[0] === '(app)';
+    const inLoginOrRegister =
+      segments[0] === '(auth)' && (segments[1] === 'login' || segments[1] === 'registro');
 
     if (!session && inAppGroup) {
       // Si el usuario cierra sesión y está dentro de la app, redirigir al login
       router.replace('/(auth)/login');
-    } else if (session && !role && inAppGroup) {
+    } else if (session && !role && (inAppGroup || inLoginOrRegister)) {
       // Si está autenticado pero sin rol, redirigir a selección de rol
       router.replace('/(auth)/seleccion-rol');
+    } else if (session && role && inLoginOrRegister) {
+      // Si ya tiene sesión y rol, entrar directamente a la app
+      router.replace('/(app)/sedes');
     }
   }, [session, role, loading, segments, router]);
 

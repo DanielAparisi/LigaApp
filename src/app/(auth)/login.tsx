@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Link, useRouter } from 'expo-router';
+import { Link } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Image,
@@ -40,8 +40,7 @@ export default function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<FormMessageContent | null>(null);
   
-  const { signIn } = useAuth();
-  const router = useRouter();
+  const { signIn, signInWithGoogle } = useAuth();
   const insets = useSafeAreaInsets();
 
   const showError = (text: string) => setMessage({ type: 'error', text });
@@ -74,33 +73,8 @@ export default function LoginScreen() {
 
       if (error) {
         showError(getAuthErrorMessage(error));
-      } else {
-        console.log('✅ Login exitoso');
-        
-        // Verificar si el usuario ya tiene un rol asignado para redirigir correctamente
-        try {
-          const { data: { user } } = await supabase.auth.getUser();
-
-          if (user) {
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('role')
-              .eq('id', user.id)
-              .single();
-
-            if (!profileError && profile?.role) {
-              // Si ya tiene rol, ir a la app principal
-              router.replace('/(app)/sedes');
-            } else {
-              // Si no tiene rol (registro incompleto), ir a selección de rol
-              router.replace('/(auth)/seleccion-rol');
-            }
-          }
-        } catch (e) {
-          console.error('Error verificando rol:', e);
-          router.replace('/(auth)/seleccion-rol');
-        }
       }
+      // Si el login es correcto, AuthProvider + AuthGuard redirigen según si tiene rol o no.
     } catch (error) {
       console.error('Error inesperado al iniciar sesión:', error);
       showError(getAuthErrorMessage(error));
@@ -128,8 +102,28 @@ export default function LoginScreen() {
     }
   };
 
-  const handleSocialLogin = (provider: string) => {
-    setMessage({ type: 'info', text: `El inicio de sesión con ${provider} estará disponible pronto.` });
+  const handleSocialLogin = async (provider: string) => {
+    if (provider !== 'Google') {
+      setMessage({ type: 'info', text: `El inicio de sesión con ${provider} estará disponible pronto.` });
+      return;
+    }
+
+    if (isLoading) return;
+    setMessage(null);
+    setIsLoading(true);
+
+    try {
+      const { error, cancelled } = await signInWithGoogle();
+      if (error) {
+        showError(getAuthErrorMessage(error));
+      } else if (cancelled) {
+        setMessage({ type: 'info', text: 'Inicio de sesión con Google cancelado.' });
+      }
+    } catch (error) {
+      showError(getAuthErrorMessage(error));
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -222,8 +216,9 @@ export default function LoginScreen() {
               {['Google', 'Apple'].map((provider) => (
                 <TouchableOpacity
                   key={provider}
-                  style={styles.socialButton}
+                  style={[styles.socialButton, isLoading && styles.submitDisabled]}
                   onPress={() => handleSocialLogin(provider)}
+                  disabled={isLoading}
                 >
                   <Text style={styles.socialText}>{provider}</Text>
                 </TouchableOpacity>

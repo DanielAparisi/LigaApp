@@ -24,6 +24,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 // createClient: crea la conexión con nuestro proyecto de Supabase.
 import { createClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
 
 // URL y clave pública (anon) del proyecto, leídas del archivo .env.
 // Expo solo expone a la app las variables que empiezan por EXPO_PUBLIC_.
@@ -57,7 +58,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     // Guarda la sesión para no tener que iniciarla cada vez que se abre la app.
     persistSession: true,
-    // En web la sesión puede llegar en la URL tras el login; en móvil no aplica.
-    detectSessionInUrl: false,
+    // En web la sesión llega en la URL tras el OAuth; en móvil se gestiona con WebBrowser.
+    detectSessionInUrl: typeof window !== 'undefined' && Platform.OS === 'web',
   },
 });

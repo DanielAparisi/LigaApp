@@ -43,8 +43,13 @@
  * - Sistema de permisos funcionando
  */
 import { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
+
+WebBrowser.maybeCompleteAuthSession();
 
 type AuthContextType = {
   session: Session | null;
@@ -52,6 +57,7 @@ type AuthContextType = {
   role: string | null;
   isAdmin: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signInWithGoogle: () => Promise<{ error: any; cancelled?: boolean }>;
   signUp: (email: string, password: string) => Promise<{ error: any; user?: any; session?: Session | null }>;
   signOut: () => Promise<void>;
   updateRole: (newRole: 'jugador' | 'arbitro' | 'espectador') => Promise<{ error: any }>;
@@ -64,6 +70,7 @@ const AuthContext = createContext<AuthContextType>({
   role: null,
   isAdmin: false,
   signIn: async () => ({ error: null }),
+  signInWithGoogle: async () => ({ error: null }),
   signUp: async () => ({ error: null, user: null, session: null }),
   signOut: async () => {},
   updateRole: async () => ({ error: null }),
@@ -98,10 +105,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     // 2. Escuchar cambios (login, logout) [9]
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log('🔔 Auth state changed:', event, session ? 'Con sesión' : 'No session');
-      setSession(session);
       if (session) {
+        setLoading(true);
+        setSession(session);
         await fetchProfile(session.user.id);
       } else {
+        setSession(null);
         setRole(null);
       }
       setLoading(false);
@@ -149,6 +158,65 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         password,
       });
       return { error };
+    } catch (error) {
+      return { error };
+    }
+  };
+
+  // Función para iniciar sesión con Google OAuth (Web y Nativo)
+  const signInWithGoogle = async (): Promise<{ error: any; cancelled?: boolean }> => {
+    try {
+      if (Platform.OS === 'web') {
+        const redirectTo = Linking.createURL('/');
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo },
+        });
+        return { error };
+      }
+
+      const redirectTo = Linking.createURL('auth/callback');
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      });
+
+      if (error) return { error };
+      if (!data?.url) return { error: new Error('No se pudo obtener la URL de autenticación') };
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (result.type !== 'success' || !result.url) {
+        return { error: null, cancelled: true };
+      }
+
+      const parsedUrl = new URL(result.url);
+      const hashParams = new URLSearchParams(parsedUrl.hash.replace(/^#/, ''));
+      const errorDescription =
+        parsedUrl.searchParams.get('error_description') || hashParams.get('error_description');
+      if (errorDescription) {
+        return { error: new Error(errorDescription) };
+      }
+
+      const code = parsedUrl.searchParams.get('code');
+      if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        return { error: exchangeError };
+      }
+
+      const access_token = hashParams.get('access_token');
+      const refresh_token = hashParams.get('refresh_token');
+      if (access_token && refresh_token) {
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token,
+          refresh_token,
+        });
+        return { error: sessionError };
+      }
+
+      return { error: new Error('No se recibió la sesión de Google') };
     } catch (error) {
       return { error };
     }
@@ -236,6 +304,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       role,
       isAdmin: normalizedRole === 'admin' || normalizedRole === 'arbitro',
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       updateRole,
