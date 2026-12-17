@@ -103,6 +103,29 @@ export default function SedeHomePage() {
             </View>
           </View>
 
+          <TouchableOpacity
+            style={styles.standingsPreview}
+            onPress={() => openSection('clasificacion')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.standingsHeader}>
+              <Text style={styles.standingsTitle}>Clasificación · 1ª Div</Text>
+              <Text style={styles.standingsLink}>Ver tabla →</Text>
+            </View>
+            {[
+              { pos: 1, team: 'Atlético Barrio', pj: 10, pts: 28 },
+              { pos: 2, team: 'Rayo Alcarria', pj: 10, pts: 25 },
+              { pos: 3, team: 'Deportivo Centro', pj: 10, pts: 22 },
+            ].map((row) => (
+              <View key={row.pos} style={styles.standingsRow}>
+                <Text style={styles.standingsPos}>{row.pos}</Text>
+                <Text style={styles.standingsTeam} numberOfLines={1}>{row.team}</Text>
+                <Text style={styles.standingsMeta}>{row.pj} PJ</Text>
+                <Text style={styles.standingsPts}>{row.pts} pts</Text>
+              </View>
+            ))}
+          </TouchableOpacity>
+
           {availableQuickActions.length > 0 && (
             <View style={styles.quickActions}>
               {availableQuickActions.map((action) => (
@@ -191,6 +214,38 @@ const createStyles = (colors: AppColors) =>
       color: colors.text.primary,
     },
     versus: { width: 70, textAlign: 'center', fontFamily: Fonts.display, fontSize: 48, color: colors.primary },
+    standingsPreview: {
+      padding: 14,
+      gap: 8,
+      backgroundColor: colors.background.secondary,
+      borderLeftWidth: 4,
+      borderLeftColor: colors.primary,
+    },
+    standingsHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingBottom: 4,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    standingsTitle: {
+      fontFamily: Fonts.heading,
+      fontSize: 16,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+    },
+    standingsLink: {
+      fontFamily: Fonts.heading,
+      fontSize: 14,
+      textTransform: 'uppercase',
+      color: colors.primary,
+    },
+    standingsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 },
+    standingsPos: { width: 20, fontFamily: Fonts.display, fontSize: 18, color: colors.primary },
+    standingsTeam: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.text.primary },
+    standingsMeta: { fontSize: 12, color: colors.text.secondary },
+    standingsPts: { fontFamily: Fonts.display, fontSize: 18, color: colors.text.primary },
     quickActions: { flexDirection: 'row', gap: 8 },
     quickAction: {
       flex: 1,

@@ -318,10 +318,10 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
 
     const normalizedRole = role.toLowerCase();
     const permissions: Record<string, string[]> = {
-      arbitro: ['edit_match', 'add_goals', 'add_cards', 'edit_result', 'view_all'],
+      arbitro: ['edit_match', 'add_goals', 'add_cards', 'edit_result', 'view_all', 'view_public_info'],
       jugador: ['view_own_stats', 'view_team_info', 'view_public_info', 'choose_team'],
       espectador: ['view_public_info'],
-      admin: ['edit_match', 'add_goals', 'add_cards', 'edit_result', 'view_all', 'admin_actions']
+      admin: ['edit_match', 'add_goals', 'add_cards', 'edit_result', 'view_all', 'view_public_info', 'admin_actions']
     };
 
     return permissions[normalizedRole]?.includes(action) || false;

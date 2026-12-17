@@ -85,7 +85,7 @@ export default function SedesScreen() {
   };
 
   const handleSedePress = (sede: Sede) => {
-    setSelectedSede(sede);
+    router.push(`/(app)/sedes/${sede.id}` as Href);
   };
 
   const handleSignOut = () => {
