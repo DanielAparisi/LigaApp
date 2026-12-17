@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Href, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
@@ -53,6 +54,7 @@ export default function SedesScreen() {
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [selectedSede, setSelectedSede] = useState<Sede | null>(null);
   const { role, signOut } = useAuth();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   // Cargar sedes
@@ -133,13 +135,22 @@ export default function SedesScreen() {
            role === 'jugador' ? 'jugador' :
            role === 'espectador' ? 'espectador' : 'usuario'}
         </Text>
-        <TouchableOpacity
-          style={styles.logoutButton}
-          onPress={handleSignOut}
-          accessibilityLabel="Cerrar sesión"
-        >
-          <Ionicons name="log-out-outline" size={24} color={Colors.primary} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.logoutButton}
+            onPress={() => router.push('/(app)/perfil' as Href)}
+            accessibilityLabel="Personalizar perfil"
+          >
+            <Ionicons name="person-circle-outline" size={26} color={Colors.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.logoutButton}
+            onPress={handleSignOut}
+            accessibilityLabel="Cerrar sesión"
+          >
+            <Ionicons name="log-out-outline" size={24} color={Colors.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
       <Text style={styles.headerTitle}>
         Elige tu{'\n'}<Text style={styles.headerAccent}>campo</Text>
@@ -227,6 +238,7 @@ const styles = StyleSheet.create({
   listContainer: { flexGrow: 1, paddingHorizontal: 18, paddingBottom: 32 },
   header: { paddingBottom: 24 },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   greeting: { fontFamily: Fonts.heading, fontSize: 20, textTransform: 'uppercase', color: Colors.primary },
   logoutButton: {
     width: 48,
