@@ -26,14 +26,15 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../../../../components/BottomNav';
 import { DiagonalBlock } from '../../../../components/DiagonalBlock';
-import { Colors } from '../../../../constants/colors';
+import { AppColors } from '../../../../constants/colors';
 import { Fonts } from '../../../../constants/fonts';
 import { useAuth } from '../../../../providers/AuthProvider';
+import { useTheme } from '../../../../providers/ThemeProvider';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 type TileTone = 'primary' | 'light' | 'dark';
@@ -54,6 +55,9 @@ export default function SedeHomePage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { role, hasPermission } = useAuth();
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const toneStyles = useMemo(() => createToneStyles(colors), [colors]);
 
   const menuOptions: MenuOption[] = [
     { id: 'clasificacion', title: 'Clasificación', description: 'Tabla de posiciones', icon: 'trophy', path: 'clasificacion', tone: 'primary', isWide: true, permission: 'view_public_info' },
@@ -77,7 +81,7 @@ export default function SedeHomePage() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.primary} />
+      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} backgroundColor={colors.primary} />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <DiagonalBlock height={insets.top + 290} />
         <View style={[styles.content, { paddingTop: insets.top + 16 }]}>
@@ -86,7 +90,7 @@ export default function SedeHomePage() {
             onPress={() => router.back()}
             accessibilityLabel="Volver"
           >
-            <Ionicons name="arrow-back" size={24} color={Colors.text.primary} />
+            <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
           </TouchableOpacity>
           <Text style={styles.title}>Liga Sede {id}</Text>
 
@@ -103,7 +107,7 @@ export default function SedeHomePage() {
             <View style={styles.quickActions}>
               {availableQuickActions.map((action) => (
                 <TouchableOpacity key={action.id} style={styles.quickAction} onPress={() => openSection(action.path)}>
-                  <Ionicons name={action.icon} size={20} color={Colors.primary} />
+                  <Ionicons name={action.icon} size={20} color={colors.primary} />
                   <Text style={styles.quickActionText}>{action.title}</Text>
                 </TouchableOpacity>
               ))}
@@ -112,7 +116,7 @@ export default function SedeHomePage() {
 
           <View style={styles.grid}>
             {availableOptions.map((option) => {
-              const color = option.tone === 'dark' ? Colors.text.primary : Colors.text.onPrimary;
+              const color = option.tone === 'dark' ? colors.text.primary : colors.text.onPrimary;
               return (
                 <Pressable
                   key={option.id}
@@ -143,65 +147,67 @@ export default function SedeHomePage() {
   );
 }
 
-const toneStyles = StyleSheet.create({
-  primary: { backgroundColor: Colors.primary },
-  light: { backgroundColor: Colors.secondary },
-  dark: { backgroundColor: Colors.background.secondary },
-});
+const createToneStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    primary: { backgroundColor: colors.primary },
+    light: { backgroundColor: colors.secondary },
+    dark: { backgroundColor: colors.background.secondary },
+  });
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background.primary },
-  scrollContent: { paddingBottom: 24 },
-  content: { paddingHorizontal: 18, gap: 14 },
-  backButton: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.background.primary,
-  },
-  title: {
-    fontFamily: Fonts.display,
-    fontSize: 52,
-    lineHeight: 52,
-    textTransform: 'uppercase',
-    color: Colors.text.onPrimary,
-  },
-  matchCard: {
-    padding: 14,
-    gap: 12,
-    backgroundColor: Colors.background.primary,
-    borderWidth: 3,
-    borderColor: Colors.secondary,
-  },
-  matchLabel: { fontFamily: Fonts.heading, fontSize: 17, textTransform: 'uppercase', color: Colors.primary },
-  matchTeams: { flexDirection: 'row', alignItems: 'center' },
-  matchTeam: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: Fonts.display,
-    fontSize: 24,
-    textTransform: 'uppercase',
-    color: Colors.text.primary,
-  },
-  versus: { width: 70, textAlign: 'center', fontFamily: Fonts.display, fontSize: 48, color: Colors.primary },
-  quickActions: { flexDirection: 'row', gap: 8 },
-  quickAction: {
-    flex: 1,
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    borderWidth: 2,
-    borderColor: Colors.primary,
-  },
-  quickActionText: { fontFamily: Fonts.heading, fontSize: 16, textTransform: 'uppercase', color: Colors.text.primary },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { flexGrow: 1, flexBasis: '29%', minHeight: 116, padding: 14, justifyContent: 'space-between' },
-  tileWide: { flexBasis: '60%' },
-  pressed: { opacity: 0.75 },
-  tileTitle: { fontFamily: Fonts.display, fontSize: 26, textTransform: 'uppercase' },
-  tileTitleSmall: { fontSize: 19 },
-  tileDescription: { fontSize: 13, fontWeight: '600' },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background.primary },
+    scrollContent: { paddingBottom: 24 },
+    content: { paddingHorizontal: 18, gap: 14 },
+    backButton: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.background.primary,
+    },
+    title: {
+      fontFamily: Fonts.display,
+      fontSize: 52,
+      lineHeight: 52,
+      textTransform: 'uppercase',
+      color: colors.text.onPrimary,
+    },
+    matchCard: {
+      padding: 14,
+      gap: 12,
+      backgroundColor: colors.background.primary,
+      borderWidth: 3,
+      borderColor: colors.secondary,
+    },
+    matchLabel: { fontFamily: Fonts.heading, fontSize: 17, textTransform: 'uppercase', color: colors.primary },
+    matchTeams: { flexDirection: 'row', alignItems: 'center' },
+    matchTeam: {
+      flex: 1,
+      textAlign: 'center',
+      fontFamily: Fonts.display,
+      fontSize: 24,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+    },
+    versus: { width: 70, textAlign: 'center', fontFamily: Fonts.display, fontSize: 48, color: colors.primary },
+    quickActions: { flexDirection: 'row', gap: 8 },
+    quickAction: {
+      flex: 1,
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 14,
+      borderWidth: 2,
+      borderColor: colors.primary,
+    },
+    quickActionText: { fontFamily: Fonts.heading, fontSize: 16, textTransform: 'uppercase', color: colors.text.primary },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    tile: { flexGrow: 1, flexBasis: '29%', minHeight: 116, padding: 14, justifyContent: 'space-between' },
+    tileWide: { flexBasis: '60%' },
+    pressed: { opacity: 0.75 },
+    tileTitle: { fontFamily: Fonts.display, fontSize: 26, textTransform: 'uppercase' },
+    tileTitleSmall: { fontSize: 19 },
+    tileDescription: { fontSize: 13, fontWeight: '600' },
+  });

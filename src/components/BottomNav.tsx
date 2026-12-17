@@ -3,8 +3,8 @@ import { Href, useRouter } from 'expo-router';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '../constants/colors';
 import { Fonts } from '../constants/fonts';
+import { useTheme } from '../providers/ThemeProvider';
 
 export type NavTab = 'inicio' | 'tabla' | 'liga' | 'equipos' | 'partidos';
 
@@ -19,6 +19,7 @@ const TABS: { id: NavTab; label: string; icon: keyof typeof Ionicons.glyphMap }[
 export function BottomNav({ sedeId, active }: { sedeId: string; active: NavTab }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   const routes: Record<NavTab, Href> = {
     inicio: '/(app)/sedes',
@@ -29,14 +30,27 @@ export function BottomNav({ sedeId, active }: { sedeId: string; active: NavTab }
   };
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+    <View
+      style={[
+        styles.bar,
+        {
+          paddingBottom: Math.max(insets.bottom, 12),
+          backgroundColor: colors.background.bar,
+          borderTopColor: colors.primary,
+        },
+      ]}
+    >
       {TABS.map((tab) => {
         const isActive = tab.id === active;
-        const color = isActive ? Colors.text.onPrimary : Colors.text.secondary;
+        const color = isActive ? colors.text.onPrimary : colors.text.secondary;
         return (
           <Pressable
             key={tab.id}
-            style={({ pressed }) => [styles.item, isActive && styles.itemActive, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.item,
+              isActive && [styles.itemActive, { backgroundColor: colors.primary }],
+              pressed && styles.pressed,
+            ]}
             onPress={() => !isActive && router.push(routes[tab.id])}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
@@ -56,12 +70,10 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingTop: 8,
     paddingHorizontal: 8,
-    backgroundColor: Colors.background.bar,
     borderTopWidth: 4,
-    borderTopColor: Colors.primary,
   },
   item: { flex: 1, height: 56, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  itemActive: { backgroundColor: Colors.primary, transform: [{ skewX: '-8deg' }] },
+  itemActive: { transform: [{ skewX: '-8deg' }] },
   pressed: { opacity: 0.7 },
   label: { fontFamily: Fonts.heading, fontSize: 14, textTransform: 'uppercase' },
 });

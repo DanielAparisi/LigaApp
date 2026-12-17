@@ -26,12 +26,13 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { FlatList, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../../../../components/BottomNav';
-import { Colors } from '../../../../constants/colors';
+import { AppColors } from '../../../../constants/colors';
 import { Fonts } from '../../../../constants/fonts';
+import { useTheme } from '../../../../providers/ThemeProvider';
 
 interface Standing {
   id: string;
@@ -61,11 +62,13 @@ export default function ClasificacionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const renderRow = ({ item, index }: { item: Standing; index: number }) => {
     const position = index + 1;
     const isLeader = position === 1;
-    const color = isLeader ? Colors.text.onPrimary : Colors.text.primary;
+    const color = isLeader ? colors.text.onPrimary : colors.text.primary;
     const isPlayoff = position <= PLAYOFF_POSITIONS;
     const isBottom = position > SAMPLE_STANDINGS.length - BOTTOM_ZONE_SIZE;
 
@@ -91,10 +94,10 @@ export default function ClasificacionScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.background.primary} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.primary} />
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()} accessibilityLabel="Volver">
-          <Ionicons name="arrow-back" size={24} color={Colors.text.onPrimary} />
+          <Ionicons name="arrow-back" size={24} color={colors.text.onPrimary} />
         </TouchableOpacity>
         <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
           Clasi<Text style={styles.titleAccent}>ficación</Text>
@@ -132,46 +135,47 @@ export default function ClasificacionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background.primary },
-  header: { paddingHorizontal: 18, paddingBottom: 14, gap: 8 },
-  backButton: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.primary,
-  },
-  title: { fontFamily: Fonts.display, fontSize: 56, textTransform: 'uppercase', color: Colors.text.primary },
-  titleAccent: { color: Colors.primary },
-  bottomMark: { color: Colors.status.error },
-  note: { fontSize: 13, fontWeight: '600', color: Colors.text.secondary },
-  tableHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 10,
-    paddingBottom: 6,
-    borderLeftWidth: 6,
-    borderLeftColor: 'transparent',
-    borderBottomWidth: 3,
-    borderBottomColor: Colors.primary,
-  },
-  headCell: { fontFamily: Fonts.heading, fontSize: 15, textTransform: 'uppercase', color: Colors.text.secondary },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 46,
-    marginHorizontal: 10,
-    borderLeftWidth: 6,
-    borderLeftColor: 'transparent',
-  },
-  rowAlternate: { backgroundColor: Colors.background.secondary },
-  rowPlayoff: { borderLeftColor: Colors.primary },
-  rowBottom: { borderLeftColor: Colors.status.error },
-  rowLeader: { backgroundColor: Colors.primary, borderLeftColor: Colors.secondary },
-  position: { width: 40, textAlign: 'center', fontFamily: Fonts.display, fontSize: 22 },
-  team: { flex: 1, textAlign: 'left', fontFamily: Fonts.display, fontSize: 19, textTransform: 'uppercase' },
-  stat: { width: 30, textAlign: 'center', fontSize: 14, fontWeight: '600' },
-  points: { width: 42, textAlign: 'center', fontFamily: Fonts.display, fontSize: 22 },
-  legend: { flexDirection: 'row', gap: 20, padding: 18 },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background.primary },
+    header: { paddingHorizontal: 18, paddingBottom: 14, gap: 8 },
+    backButton: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.primary,
+    },
+    title: { fontFamily: Fonts.display, fontSize: 56, textTransform: 'uppercase', color: colors.text.primary },
+    titleAccent: { color: colors.primary },
+    bottomMark: { color: colors.status.error },
+    note: { fontSize: 13, fontWeight: '600', color: colors.text.secondary },
+    tableHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: 10,
+      paddingBottom: 6,
+      borderLeftWidth: 6,
+      borderLeftColor: 'transparent',
+      borderBottomWidth: 3,
+      borderBottomColor: colors.primary,
+    },
+    headCell: { fontFamily: Fonts.heading, fontSize: 15, textTransform: 'uppercase', color: colors.text.secondary },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 46,
+      marginHorizontal: 10,
+      borderLeftWidth: 6,
+      borderLeftColor: 'transparent',
+    },
+    rowAlternate: { backgroundColor: colors.background.secondary },
+    rowPlayoff: { borderLeftColor: colors.primary },
+    rowBottom: { borderLeftColor: colors.status.error },
+    rowLeader: { backgroundColor: colors.primary, borderLeftColor: colors.secondary },
+    position: { width: 40, textAlign: 'center', fontFamily: Fonts.display, fontSize: 22 },
+    team: { flex: 1, textAlign: 'left', fontFamily: Fonts.display, fontSize: 19, textTransform: 'uppercase' },
+    stat: { width: 30, textAlign: 'center', fontSize: 14, fontWeight: '600' },
+    points: { width: 42, textAlign: 'center', fontFamily: Fonts.display, fontSize: 22 },
+    legend: { flexDirection: 'row', gap: 20, padding: 18 },
+  });

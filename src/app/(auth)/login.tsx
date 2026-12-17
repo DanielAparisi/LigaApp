@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -17,10 +17,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiagonalBlock } from '../../components/DiagonalBlock';
 import { FormMessage, FormMessageContent } from '../../components/FormMessage';
-import { Colors } from '../../constants/colors';
+import { AppColors } from '../../constants/colors';
 import { Fonts } from '../../constants/fonts';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../providers/AuthProvider';
+import { useTheme } from '../../providers/ThemeProvider';
 import { getAuthErrorMessage } from '../../utils/authErrors';
 import { getPasswordValidationError } from '../../utils/passwordValidation';
 
@@ -44,6 +45,8 @@ export default function LoginScreen() {
   const [message, setMessage] = useState<FormMessageContent | null>(null);
   
   const { signIn, signInWithGoogle, skipLoginAsAdmin } = useAuth();
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -147,7 +150,7 @@ export default function LoginScreen() {
 
   return (
     <>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.primary} />
+      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} backgroundColor={colors.primary} />
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -176,7 +179,7 @@ export default function LoginScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="tu@correo.com"
-                placeholderTextColor={Colors.text.disabled}
+                placeholderTextColor={colors.text.disabled}
                 value={email}
                 onChangeText={handleEmailChange}
                 keyboardType="email-address"
@@ -195,7 +198,7 @@ export default function LoginScreen() {
                 <TextInput
                   style={[styles.input, styles.passwordInput]}
                   placeholder="Tu contraseña"
-                  placeholderTextColor={Colors.text.disabled}
+                  placeholderTextColor={colors.text.disabled}
                   value={password}
                   onChangeText={handlePasswordChange}
                   onSubmitEditing={handleLogin}
@@ -214,7 +217,7 @@ export default function LoginScreen() {
                   <Ionicons
                     name={showPassword ? 'eye-outline' : 'eye-off-outline'}
                     size={22}
-                    color={Colors.text.secondary}
+                    color={colors.text.secondary}
                   />
                 </TouchableOpacity>
               </View>
@@ -230,7 +233,7 @@ export default function LoginScreen() {
                 <Ionicons
                   name={rememberEmail ? 'checkbox' : 'square-outline'}
                   size={20}
-                  color={rememberEmail ? Colors.primary : Colors.text.secondary}
+                  color={rememberEmail ? colors.primary : colors.text.secondary}
                 />
                 <Text style={styles.rememberText}>Recordar correo</Text>
               </TouchableOpacity>
@@ -250,7 +253,7 @@ export default function LoginScreen() {
               <Text style={styles.submitText}>
                 {isLoading ? 'Iniciando sesión...' : 'Entrar al campo'}
               </Text>
-              <Ionicons name="arrow-forward" size={28} color={Colors.text.onPrimary} />
+              <Ionicons name="arrow-forward" size={28} color={colors.text.onPrimary} />
             </TouchableOpacity>
 
             <View style={styles.socialRow}>
@@ -272,7 +275,7 @@ export default function LoginScreen() {
                 onPress={skipLoginAsAdmin}
                 accessibilityLabel="admButton"
               >
-                <Ionicons name="flash-outline" size={18} color={Colors.primary} />
+                <Ionicons name="flash-outline" size={18} color={colors.primary} />
                 <Text style={styles.admButtonText}>admButton</Text>
               </TouchableOpacity>
             )}
@@ -292,130 +295,131 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background.primary },
-  scrollContainer: { flexGrow: 1 },
-  header: { minHeight: 360, paddingHorizontal: 24, justifyContent: 'flex-end', paddingBottom: 16 },
-  logo: {
-    position: 'absolute',
-    right: 24,
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 5,
-    borderColor: Colors.background.primary,
-  },
-  title: {
-    fontFamily: Fonts.display,
-    fontSize: 84,
-    lineHeight: 82,
-    textTransform: 'uppercase',
-    color: Colors.text.onPrimary,
-  },
-  tag: {
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    backgroundColor: Colors.background.primary,
-    transform: [{ skewX: '-10deg' }],
-  },
-  tagText: { fontFamily: Fonts.heading, fontSize: 17, textTransform: 'uppercase', color: Colors.text.primary },
-  form: { paddingHorizontal: 24, gap: 12 },
-  label: {
-    marginBottom: 6,
-    fontFamily: Fonts.heading,
-    fontSize: 17,
-    textTransform: 'uppercase',
-    color: Colors.text.primary,
-  },
-  input: {
-    height: 52,
-    paddingHorizontal: 16,
-    backgroundColor: Colors.background.secondary,
-    borderLeftWidth: 6,
-    borderLeftColor: Colors.primary,
-    color: Colors.text.primary,
-    fontSize: 16,
-  },
-  passwordInput: { paddingRight: 52 },
-  eyeButton: {
-    position: 'absolute',
-    right: 4,
-    top: 4,
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  rememberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 44,
-  },
-  rememberText: { color: Colors.text.secondary, fontSize: 14 },
-  forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
-  link: { color: Colors.primary, fontSize: 15, fontWeight: '700' },
-  submit: {
-    height: 62,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 22,
-    backgroundColor: Colors.primary,
-    borderRightWidth: 6,
-    borderBottomWidth: 6,
-    borderColor: Colors.secondary,
-  },
-  submitDisabled: { opacity: 0.5 },
-  submitText: {
-    fontFamily: Fonts.display,
-    fontSize: 28,
-    textTransform: 'uppercase',
-    color: Colors.text.onPrimary,
-  },
-  socialRow: { flexDirection: 'row', gap: 12, marginTop: 8 },
-  socialButton: {
-    flex: 1,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: Colors.border,
-  },
-  socialText: { fontFamily: Fonts.heading, fontSize: 20, textTransform: 'uppercase', color: Colors.text.primary },
-  admButton: {
-    height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: Colors.primary,
-    backgroundColor: Colors.background.secondary,
-  },
-  admButtonText: {
-    fontFamily: Fonts.heading,
-    fontSize: 16,
-    color: Colors.primary,
-    letterSpacing: 0.5,
-  },
-  footer: {
-    marginTop: 'auto',
-    paddingTop: 16,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-  },
-  footerText: { color: Colors.text.secondary, fontSize: 15 },
-  footerButton: { minHeight: 44, justifyContent: 'center' },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background.primary },
+    scrollContainer: { flexGrow: 1 },
+    header: { minHeight: 360, paddingHorizontal: 24, justifyContent: 'flex-end', paddingBottom: 16 },
+    logo: {
+      position: 'absolute',
+      right: 24,
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      borderWidth: 5,
+      borderColor: colors.background.primary,
+    },
+    title: {
+      fontFamily: Fonts.display,
+      fontSize: 84,
+      lineHeight: 82,
+      textTransform: 'uppercase',
+      color: colors.text.onPrimary,
+    },
+    tag: {
+      alignSelf: 'flex-start',
+      marginTop: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 4,
+      backgroundColor: colors.background.primary,
+      transform: [{ skewX: '-10deg' }],
+    },
+    tagText: { fontFamily: Fonts.heading, fontSize: 17, textTransform: 'uppercase', color: colors.text.primary },
+    form: { paddingHorizontal: 24, gap: 12 },
+    label: {
+      marginBottom: 6,
+      fontFamily: Fonts.heading,
+      fontSize: 17,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+    },
+    input: {
+      height: 52,
+      paddingHorizontal: 16,
+      backgroundColor: colors.background.secondary,
+      borderLeftWidth: 6,
+      borderLeftColor: colors.primary,
+      color: colors.text.primary,
+      fontSize: 16,
+    },
+    passwordInput: { paddingRight: 52 },
+    eyeButton: {
+      position: 'absolute',
+      right: 4,
+      top: 4,
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    optionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+    },
+    rememberRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 44,
+    },
+    rememberText: { color: colors.text.secondary, fontSize: 14 },
+    forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
+    link: { color: colors.primary, fontSize: 15, fontWeight: '700' },
+    submit: {
+      height: 62,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 22,
+      backgroundColor: colors.primary,
+      borderRightWidth: 6,
+      borderBottomWidth: 6,
+      borderColor: colors.secondary,
+    },
+    submitDisabled: { opacity: 0.5 },
+    submitText: {
+      fontFamily: Fonts.display,
+      fontSize: 28,
+      textTransform: 'uppercase',
+      color: colors.text.onPrimary,
+    },
+    socialRow: { flexDirection: 'row', gap: 12, marginTop: 8 },
+    socialButton: {
+      flex: 1,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 2,
+      borderColor: colors.border,
+    },
+    socialText: { fontFamily: Fonts.heading, fontSize: 20, textTransform: 'uppercase', color: colors.text.primary },
+    admButton: {
+      height: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.primary,
+      backgroundColor: colors.background.secondary,
+    },
+    admButtonText: {
+      fontFamily: Fonts.heading,
+      fontSize: 16,
+      color: colors.primary,
+      letterSpacing: 0.5,
+    },
+    footer: {
+      marginTop: 'auto',
+      paddingTop: 16,
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 8,
+    },
+    footerText: { color: colors.text.secondary, fontSize: 15 },
+    footerButton: { minHeight: 44, justifyContent: 'center' },
+  });

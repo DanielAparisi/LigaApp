@@ -1,12 +1,14 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Colors } from '../constants/colors';
+import { useTheme } from '../providers/ThemeProvider';
 
-/** Bloque naranja de cabecera con el borde inferior en diagonal. */
+/** Bloque de cabecera con el borde inferior en diagonal. */
 export function DiagonalBlock({ height }: { height: number }) {
+  const { colors } = useTheme();
+
   return (
-    <View style={[styles.block, { height }]} pointerEvents="none">
-      <View style={styles.cut} />
+    <View style={[styles.block, { height, backgroundColor: colors.primary }]} pointerEvents="none">
+      <View style={[styles.cut, { backgroundColor: colors.background.primary }]} />
     </View>
   );
 }
@@ -18,7 +20,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     overflow: 'hidden',
-    backgroundColor: Colors.primary,
   },
   cut: {
     position: 'absolute',
@@ -26,7 +27,6 @@ const styles = StyleSheet.create({
     right: -40,
     bottom: -60,
     height: 100,
-    backgroundColor: Colors.background.primary,
     transform: [{ rotate: '-9deg' }],
   },
 });

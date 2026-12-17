@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DiagonalBlock } from '../../components/DiagonalBlock';
-import { Colors } from '../../constants/colors';
+import { AppColors } from '../../constants/colors';
 import { Fonts } from '../../constants/fonts';
 import { useAuth } from '../../providers/AuthProvider';
+import { useTheme } from '../../providers/ThemeProvider';
 
 type RoleOption = {
   id: 'arbitro' | 'jugador' | 'espectador';
@@ -17,13 +18,13 @@ type RoleOption = {
   features: string[];
 };
 
-const ROLES: RoleOption[] = [
+const getRoles = (colors: AppColors): RoleOption[] => [
   {
     id: 'arbitro',
     title: 'Árbitro',
     description: 'Controla los partidos, edita actas y registra goles y tarjetas',
     icon: 'flag',
-    accent: Colors.roles.arbitro,
+    accent: colors.roles.arbitro,
     features: ['Editar actas de partidos', 'Registrar goles y tarjetas', 'Control del juego'],
   },
   {
@@ -31,7 +32,7 @@ const ROLES: RoleOption[] = [
     title: 'Jugador',
     description: 'Accede a tus estadísticas personales, equipos y rendimiento',
     icon: 'person',
-    accent: Colors.roles.jugador,
+    accent: colors.roles.jugador,
     features: ['Ver estadísticas personales', 'Seguir tu equipo', 'Historial de partidos'],
   },
   {
@@ -39,13 +40,16 @@ const ROLES: RoleOption[] = [
     title: 'Espectador',
     description: 'Disfruta siguiendo la liga, resultados y clasificaciones',
     icon: 'eye',
-    accent: Colors.roles.espectador,
+    accent: colors.roles.espectador,
     features: ['Ver todos los partidos', 'Seguir clasificaciones', 'Estadísticas generales'],
   },
 ];
 
 export default function SeleccionRol() {
   const { session, updateRole: persistRole } = useAuth();
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const roles = useMemo(() => getRoles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
@@ -83,7 +87,7 @@ export default function SeleccionRol() {
 
   return (
     <>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.primary} />
+      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} backgroundColor={colors.primary} />
       <View style={styles.container}>
         <ScrollView
           contentContainerStyle={styles.scrollContainer}
@@ -98,7 +102,7 @@ export default function SeleccionRol() {
           </View>
 
           <View style={styles.rolesContainer}>
-            {ROLES.map((item) => {
+            {roles.map((item) => {
               const isSelected = selectedRole === item.id;
               return (
                 <TouchableOpacity
@@ -113,9 +117,9 @@ export default function SeleccionRol() {
                   disabled={isProcessing}
                 >
                   <View style={styles.roleTop}>
-                    <View style={[styles.roleIconBox, { backgroundColor: Colors.background.primary }]}>
+                    <View style={[styles.roleIconBox, { backgroundColor: colors.background.primary }]}>
                       {isSelected ? (
-                        <ActivityIndicator size="small" color={Colors.primary} />
+                        <ActivityIndicator size="small" color={colors.primary} />
                       ) : (
                         <Ionicons name={item.icon} size={26} color={item.accent} />
                       )}
@@ -124,7 +128,7 @@ export default function SeleccionRol() {
                       <Text style={styles.roleTitle}>{item.title}</Text>
                       <Text style={styles.roleDescription}>{item.description}</Text>
                     </View>
-                    <Ionicons name="arrow-forward" size={20} color={Colors.primary} />
+                    <Ionicons name="arrow-forward" size={20} color={colors.primary} />
                   </View>
 
                   <View style={styles.roleFeatures}>
@@ -150,74 +154,75 @@ export default function SeleccionRol() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background.primary },
-  scrollContainer: { flexGrow: 1 },
-  header: {
-    minHeight: 260,
-    paddingHorizontal: 24,
-    justifyContent: 'flex-end',
-    paddingBottom: 20,
-  },
-  title: {
-    fontFamily: Fonts.display,
-    fontSize: 72,
-    lineHeight: 70,
-    textTransform: 'uppercase',
-    color: Colors.text.onPrimary,
-  },
-  tag: {
-    alignSelf: 'flex-start',
-    marginTop: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-    backgroundColor: Colors.background.primary,
-    transform: [{ skewX: '-10deg' }],
-  },
-  tagText: {
-    fontFamily: Fonts.heading,
-    fontSize: 16,
-    textTransform: 'uppercase',
-    color: Colors.text.primary,
-  },
-  rolesContainer: { paddingHorizontal: 24, paddingTop: 8, gap: 14 },
-  roleCard: {
-    backgroundColor: Colors.background.secondary,
-    borderLeftWidth: 6,
-    padding: 18,
-    gap: 12,
-  },
-  roleCardSelected: {
-    borderColor: Colors.primary,
-    borderWidth: 2,
-    borderLeftWidth: 6,
-  },
-  roleTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  roleIconBox: {
-    width: 50,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roleHeaderText: { flex: 1, gap: 2 },
-  roleTitle: {
-    fontFamily: Fonts.display,
-    fontSize: 28,
-    textTransform: 'uppercase',
-    color: Colors.text.primary,
-  },
-  roleDescription: { color: Colors.text.secondary, fontSize: 13, lineHeight: 18 },
-  roleFeatures: {
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-    paddingTop: 10,
-    gap: 4,
-  },
-  featureText: { color: Colors.text.secondary, fontSize: 13 },
-  footer: { paddingHorizontal: 24, paddingTop: 20, alignItems: 'center' },
-  footerText: { color: Colors.text.disabled, fontSize: 13, textAlign: 'center' },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background.primary },
+    scrollContainer: { flexGrow: 1 },
+    header: {
+      minHeight: 260,
+      paddingHorizontal: 24,
+      justifyContent: 'flex-end',
+      paddingBottom: 20,
+    },
+    title: {
+      fontFamily: Fonts.display,
+      fontSize: 72,
+      lineHeight: 70,
+      textTransform: 'uppercase',
+      color: colors.text.onPrimary,
+    },
+    tag: {
+      alignSelf: 'flex-start',
+      marginTop: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 4,
+      backgroundColor: colors.background.primary,
+      transform: [{ skewX: '-10deg' }],
+    },
+    tagText: {
+      fontFamily: Fonts.heading,
+      fontSize: 16,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+    },
+    rolesContainer: { paddingHorizontal: 24, paddingTop: 8, gap: 14 },
+    roleCard: {
+      backgroundColor: colors.background.secondary,
+      borderLeftWidth: 6,
+      padding: 18,
+      gap: 12,
+    },
+    roleCardSelected: {
+      borderColor: colors.primary,
+      borderWidth: 2,
+      borderLeftWidth: 6,
+    },
+    roleTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+    },
+    roleIconBox: {
+      width: 50,
+      height: 50,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    roleHeaderText: { flex: 1, gap: 2 },
+    roleTitle: {
+      fontFamily: Fonts.display,
+      fontSize: 28,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+    },
+    roleDescription: { color: colors.text.secondary, fontSize: 13, lineHeight: 18 },
+    roleFeatures: {
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingTop: 10,
+      gap: 4,
+    },
+    featureText: { color: colors.text.secondary, fontSize: 13 },
+    footer: { paddingHorizontal: 24, paddingTop: 20, alignItems: 'center' },
+    footerText: { color: colors.text.disabled, fontSize: 13, textAlign: 'center' },
+  });

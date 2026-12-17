@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Href, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal, InfoModal } from '../../../components/Modals';
-import { Colors } from '../../../constants/colors';
+import { AppColors } from '../../../constants/colors';
 import { Fonts } from '../../../constants/fonts';
 import { useAuth } from '../../../providers/AuthProvider';
+import { useTheme } from '../../../providers/ThemeProvider';
 
 interface Sede {
   id: string;
@@ -54,6 +55,8 @@ export default function SedesScreen() {
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [selectedSede, setSelectedSede] = useState<Sede | null>(null);
   const { role, fullName, signOut } = useAuth();
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -118,7 +121,7 @@ export default function SedesScreen() {
 
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="football-outline" size={64} color={Colors.text.disabled} />
+      <Ionicons name="football-outline" size={64} color={colors.text.disabled} />
       <Text style={styles.emptyTitle}>No hay ligas disponibles</Text>
       <Text style={styles.emptyDescription}>
         Por el momento no hay ligas activas. Vuelve a intentar más tarde.
@@ -146,14 +149,14 @@ export default function SedesScreen() {
             onPress={() => router.push('/(app)/perfil' as Href)}
             accessibilityLabel="Personalizar perfil"
           >
-            <Ionicons name="person-circle-outline" size={26} color={Colors.primary} />
+            <Ionicons name="person-circle-outline" size={26} color={colors.primary} />
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.logoutButton}
             onPress={handleSignOut}
             accessibilityLabel="Cerrar sesión"
           >
-            <Ionicons name="log-out-outline" size={24} color={Colors.primary} />
+            <Ionicons name="log-out-outline" size={24} color={colors.primary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -166,9 +169,9 @@ export default function SedesScreen() {
   if (loading) {
     return (
       <>
-        <StatusBar barStyle="light-content" backgroundColor={Colors.background.primary} />
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.primary} />
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Cargando ligas...</Text>
         </View>
       </>
@@ -177,7 +180,7 @@ export default function SedesScreen() {
 
   return (
     <>
-      <StatusBar barStyle="light-content" backgroundColor={Colors.background.primary} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background.primary} />
       <View style={styles.container}>
         <FlatList
           data={sedes}
@@ -191,8 +194,8 @@ export default function SedesScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={[Colors.primary]}
-              tintColor={Colors.primary}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
             />
           }
         />
@@ -231,87 +234,88 @@ export default function SedesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background.primary },
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: Colors.background.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: { color: Colors.text.secondary, fontSize: 16, marginTop: 16 },
-  listContainer: { flexGrow: 1, paddingHorizontal: 18, paddingBottom: 32 },
-  header: { paddingBottom: 24 },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  greeting: { fontFamily: Fonts.heading, fontSize: 20, textTransform: 'uppercase', color: Colors.primary },
-  logoutButton: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: Colors.primary,
-  },
-  headerTitle: {
-    fontFamily: Fonts.display,
-    fontSize: 68,
-    lineHeight: 66,
-    textTransform: 'uppercase',
-    color: Colors.text.primary,
-  },
-  headerAccent: { color: Colors.primary },
-  sedeCard: {
-    minHeight: 220,
-    marginBottom: 18,
-    padding: 18,
-    overflow: 'hidden',
-    justifyContent: 'space-between',
-    gap: 10,
-    backgroundColor: Colors.background.secondary,
-    borderBottomRightRadius: 40,
-  },
-  sedeCardSolid: { backgroundColor: Colors.primary },
-  watermark: {
-    position: 'absolute',
-    right: 0,
-    top: -30,
-    fontFamily: Fonts.display,
-    fontSize: 200,
-    color: Colors.background.watermark,
-  },
-  watermarkSolid: { color: Colors.primaryDark },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-    backgroundColor: Colors.background.primary,
-  },
-  badgeText: { fontFamily: Fonts.heading, fontSize: 15, textTransform: 'uppercase', color: Colors.text.primary },
-  sedeNombre: {
-    fontFamily: Fonts.display,
-    fontSize: 42,
-    lineHeight: 42,
-    textTransform: 'uppercase',
-    color: Colors.text.primary,
-  },
-  sedeDescripcion: { maxWidth: '80%', fontSize: 14, fontWeight: '600', color: Colors.text.secondary },
-  sedeEquipos: { fontFamily: Fonts.display, fontSize: 22, textTransform: 'uppercase', color: Colors.text.primary },
-  onPrimary: { color: Colors.text.onPrimary },
-  emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
-  emptyTitle: {
-    fontFamily: Fonts.display,
-    fontSize: 26,
-    textTransform: 'uppercase',
-    color: Colors.text.primary,
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  emptyDescription: {
-    fontSize: 14,
-    color: Colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 20,
-    paddingHorizontal: 32,
-  },
-});
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background.primary },
+    loadingContainer: {
+      flex: 1,
+      backgroundColor: colors.background.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    loadingText: { color: colors.text.secondary, fontSize: 16, marginTop: 16 },
+    listContainer: { flexGrow: 1, paddingHorizontal: 18, paddingBottom: 32 },
+    header: { paddingBottom: 24 },
+    headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    greeting: { fontFamily: Fonts.heading, fontSize: 20, textTransform: 'uppercase', color: colors.primary },
+    logoutButton: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 2,
+      borderColor: colors.primary,
+    },
+    headerTitle: {
+      fontFamily: Fonts.display,
+      fontSize: 68,
+      lineHeight: 66,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+    },
+    headerAccent: { color: colors.primary },
+    sedeCard: {
+      minHeight: 220,
+      marginBottom: 18,
+      padding: 18,
+      overflow: 'hidden',
+      justifyContent: 'space-between',
+      gap: 10,
+      backgroundColor: colors.background.secondary,
+      borderBottomRightRadius: 40,
+    },
+    sedeCardSolid: { backgroundColor: colors.primary },
+    watermark: {
+      position: 'absolute',
+      right: 0,
+      top: -30,
+      fontFamily: Fonts.display,
+      fontSize: 200,
+      color: colors.background.watermark,
+    },
+    watermarkSolid: { color: colors.primaryDark },
+    badge: {
+      alignSelf: 'flex-start',
+      paddingHorizontal: 12,
+      paddingVertical: 3,
+      backgroundColor: colors.background.primary,
+    },
+    badgeText: { fontFamily: Fonts.heading, fontSize: 15, textTransform: 'uppercase', color: colors.text.primary },
+    sedeNombre: {
+      fontFamily: Fonts.display,
+      fontSize: 42,
+      lineHeight: 42,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+    },
+    sedeDescripcion: { maxWidth: '80%', fontSize: 14, fontWeight: '600', color: colors.text.secondary },
+    sedeEquipos: { fontFamily: Fonts.display, fontSize: 22, textTransform: 'uppercase', color: colors.text.primary },
+    onPrimary: { color: colors.text.onPrimary },
+    emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
+    emptyTitle: {
+      fontFamily: Fonts.display,
+      fontSize: 26,
+      textTransform: 'uppercase',
+      color: colors.text.primary,
+      marginTop: 16,
+      marginBottom: 8,
+    },
+    emptyDescription: {
+      fontSize: 14,
+      color: colors.text.secondary,
+      textAlign: 'center',
+      lineHeight: 20,
+      paddingHorizontal: 32,
+    },
+  });

@@ -7,8 +7,8 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { Colors } from '../constants/colors';
 import AuthProvider, { useAuth } from '../providers/AuthProvider';
+import ThemeProvider, { useTheme } from '../providers/ThemeProvider';
 //import QueryProvider from '../providers/QueryProvider';
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -39,6 +39,53 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function AppNavigator() {
+  const { colors, isDark } = useTheme();
+
+  return (
+    <AuthGuard>
+      <StatusBar
+        style={isDark ? 'light' : 'dark'}
+        backgroundColor={colors.background.primary}
+      />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background.primary },
+          animation: 'slide_from_right',
+        }}
+      >
+        {/* Pantalla inicial/splash */}
+        <Stack.Screen
+          name="index"
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+          }}
+        />
+
+        {/* Grupo de Autenticación */}
+        <Stack.Screen
+          name="(auth)"
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+          }}
+        />
+
+        {/* Grupo de App Principal */}
+        <Stack.Screen
+          name="(app)"
+          options={{
+            headerShown: false,
+            gestureEnabled: true,
+          }}
+        />
+      </Stack>
+    </AuthGuard>
+  );
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     BarlowCondensed_800ExtraBold_Italic,
@@ -49,46 +96,10 @@ export default function RootLayout() {
   if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
 
   return (
-   // <QueryProvider> Todo ---->QueryProvider
+    <ThemeProvider>
       <AuthProvider>
-        <AuthGuard>
-          <StatusBar style="light" backgroundColor={Colors.background.primary} />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: Colors.background.primary },
-              animation: 'slide_from_right',
-            }}
-          >
-            {/* Pantalla inicial/splash */}
-            <Stack.Screen 
-              name="index" 
-              options={{ 
-                headerShown: false,
-                gestureEnabled: false 
-              }} 
-            />
-            
-            {/* Grupo de Autenticación */}
-            <Stack.Screen 
-              name="(auth)" 
-              options={{ 
-                headerShown: false,
-                gestureEnabled: false
-              }} 
-            />
-            
-            {/* Grupo de App Principal */}
-            <Stack.Screen 
-              name="(app)" 
-              options={{ 
-                headerShown: false,
-                gestureEnabled: true
-              }} 
-            />
-          </Stack>
-        </AuthGuard>
+        <AppNavigator />
       </AuthProvider>
-    //</QueryProvider>
+    </ThemeProvider>
   );
 }
