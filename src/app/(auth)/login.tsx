@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -23,6 +24,7 @@ import { useAuth } from '../../providers/AuthProvider';
 import { getAuthErrorMessage } from '../../utils/authErrors';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REMEMBERED_EMAIL_KEY = 'ligaapp:remembered_email';
 
 /** Devuelve el primer problema de los datos escritos, o null si se pueden enviar. */
 function getValidationError(email: string, password: string): string | null {
@@ -37,11 +39,21 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberEmail, setRememberEmail] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<FormMessageContent | null>(null);
   
   const { signIn, signInWithGoogle } = useAuth();
   const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    AsyncStorage.getItem(REMEMBERED_EMAIL_KEY)
+      .then((savedEmail) => {
+        if (savedEmail) setEmail(savedEmail);
+      })
+      .catch(() => {});
+  }, []);
 
   const showError = (text: string) => setMessage({ type: 'error', text });
 
@@ -69,10 +81,17 @@ export default function LoginScreen() {
     setIsLoading(true);
     
     try {
-      const { error } = await signIn(email.trim(), password);
+      const trimmedEmail = email.trim();
+      const { error } = await signIn(trimmedEmail, password);
 
       if (error) {
         showError(getAuthErrorMessage(error));
+      } else if (typeof window !== 'undefined') {
+        if (rememberEmail) {
+          await AsyncStorage.setItem(REMEMBERED_EMAIL_KEY, trimmedEmail).catch(() => {});
+        } else {
+          await AsyncStorage.removeItem(REMEMBERED_EMAIL_KEY).catch(() => {});
+        }
       }
       // Si el login es correcto, AuthProvider + AuthGuard redirigen según si tiene rol o no.
     } catch (error) {
@@ -163,6 +182,9 @@ export default function LoginScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                importantForAutofill="yes"
                 accessibilityLabel="Correo electrónico"
               />
             </View>
@@ -179,6 +201,9 @@ export default function LoginScreen() {
                   onSubmitEditing={handleLogin}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  autoComplete="current-password"
+                  textContentType="password"
+                  importantForAutofill="yes"
                   accessibilityLabel="Contraseña"
                 />
                 <TouchableOpacity
@@ -195,9 +220,25 @@ export default function LoginScreen() {
               </View>
             </View>
 
-            <TouchableOpacity style={styles.forgot} onPress={handleForgotPassword}>
-              <Text style={styles.link}>¿Olvidaste tu contraseña?</Text>
-            </TouchableOpacity>
+            <View style={styles.optionsRow}>
+              <TouchableOpacity
+                style={styles.rememberRow}
+                onPress={() => setRememberEmail((prev) => !prev)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: rememberEmail }}
+              >
+                <Ionicons
+                  name={rememberEmail ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={rememberEmail ? Colors.primary : Colors.text.secondary}
+                />
+                <Text style={styles.rememberText}>Recordar correo</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.forgot} onPress={handleForgotPassword}>
+                <Text style={styles.link}>¿Olvidaste tu contraseña?</Text>
+              </TouchableOpacity>
+            </View>
 
             {message && <FormMessage {...message} />}
 
@@ -296,6 +337,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  optionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  rememberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 44,
+  },
+  rememberText: { color: Colors.text.secondary, fontSize: 14 },
   forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
   link: { color: Colors.primary, fontSize: 15, fontWeight: '700' },
   submit: {

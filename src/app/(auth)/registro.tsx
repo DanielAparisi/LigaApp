@@ -137,6 +137,9 @@ export default function RegistroScreen() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  importantForAutofill="yes"
                 />
               </View>
             </View>
@@ -154,6 +157,9 @@ export default function RegistroScreen() {
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  importantForAutofill="yes"
                 />
                 <TouchableOpacity
                   style={styles.eyeIcon}
@@ -181,6 +187,9 @@ export default function RegistroScreen() {
                   onChangeText={setConfirmPassword}
                   secureTextEntry={!showConfirmPassword}
                   autoCapitalize="none"
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  importantForAutofill="yes"
                 />
                 <TouchableOpacity
                   style={styles.eyeIcon}
