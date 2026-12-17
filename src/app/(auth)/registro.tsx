@@ -61,6 +61,13 @@ export default function RegistroScreen() {
       return;
     }
 
+    if (!/[a-záéíóúüñ]/.test(password)) {
+      setErrorMessage('No has puesto ninguna letra minúscula en la contraseña.');
+      setShowErrorModal(true);
+
+      return;
+    }
+
     setIsLoading(true);
     
     try {
@@ -207,6 +214,7 @@ export default function RegistroScreen() {
             {/* Password Requirements */}
             <View style={styles.passwordRequirements}>
               <Text style={styles.requirementText}>• Mínimo 6 caracteres</Text>
+              <Text style={styles.requirementText}>• Incluye al menos una letra minúscula</Text>
               <Text style={styles.requirementText}>• Incluye números y letras para mayor seguridad</Text>
             </View>
 

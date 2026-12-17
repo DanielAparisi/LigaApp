@@ -32,6 +32,7 @@ function getValidationError(email: string, password: string): string | null {
   if (!email) return 'Escribe tu correo electrónico.';
   if (!EMAIL_PATTERN.test(email)) return 'El correo no es válido. Usa el formato nombre@dominio.com.';
   if (!password) return 'Escribe tu contraseña.';
+  if (!/[a-záéíóúüñ]/.test(password)) return 'No has puesto ninguna letra minúscula en la contraseña.';
   return null;
 }
 
