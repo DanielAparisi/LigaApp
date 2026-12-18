@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import {
+  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -11,7 +12,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../../../../../../components/BottomNav';
-import { AppColors, getContrastTextColor } from '../../../../../../constants/colors';
+import { PlayerAvatarDropzone } from '../../../../../../components/PlayerAvatarDropzone';
+import { AppColors } from '../../../../../../constants/colors';
 import { Fonts } from '../../../../../../constants/fonts';
 import {
   getPlayerById,
@@ -67,7 +69,6 @@ export default function JugadorDetailScreen() {
   }
 
   const { player, team, stats } = data;
-  const dorsalTextColor = getContrastTextColor(team.color);
 
   const mainStats = [
     { label: 'Partidos', value: String(player.partidos), highlight: false },
@@ -109,20 +110,26 @@ export default function JugadorDetailScreen() {
         </View>
 
         <View style={styles.heroCard}>
-          <View style={[styles.dorsalHero, { backgroundColor: team.color }]}>
-            <Text style={[styles.dorsalHeroNumber, { color: dorsalTextColor }]}>
-              {player.numero}
-            </Text>
-            <Text style={[styles.dorsalHeroPos, { color: dorsalTextColor }]}>
-              {player.posicion}
-            </Text>
-          </View>
+          <PlayerAvatarDropzone
+            storageKey={player.id}
+            width={78}
+            height={90}
+            fallbackColor={team.color}
+            fallbackLabel={player.numero}
+            fallbackSublabel={player.posicion}
+            accessibilityLabel={`Cambiar foto de ${player.nombre}`}
+          />
 
           <View style={styles.heroBody}>
             <Text style={styles.playerName} numberOfLines={2}>
               {player.nombre}
             </Text>
             <Text style={styles.playerRole}>{POSITION_LABELS[player.posicion]}</Text>
+            {Platform.OS === 'web' ? (
+              <Text style={styles.photoHint}>
+                Arrastra una imagen sobre la foto o pulsa para subirla
+              </Text>
+            ) : null}
 
             <TouchableOpacity
               style={styles.teamChip}
@@ -253,23 +260,6 @@ const createStyles = (colors: AppColors) =>
       borderLeftWidth: 4,
       borderLeftColor: colors.primary,
     },
-    dorsalHero: {
-      width: 72,
-      height: 84,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 2,
-    },
-    dorsalHeroNumber: {
-      fontFamily: Fonts.display,
-      fontSize: 38,
-      lineHeight: 40,
-    },
-    dorsalHeroPos: {
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 1,
-    },
     heroBody: { flex: 1, gap: 4 },
     playerName: {
       fontFamily: Fonts.display,
@@ -283,6 +273,10 @@ const createStyles = (colors: AppColors) =>
       fontWeight: '700',
       textTransform: 'uppercase',
       color: colors.primary,
+    },
+    photoHint: {
+      fontSize: 11,
+      color: colors.text.secondary,
     },
     teamChip: {
       flexDirection: 'row',

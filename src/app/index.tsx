@@ -70,7 +70,7 @@ export default function IndexScreen() {
 
   return (
     <>
-      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} backgroundColor={colors.primary} />
+      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} />
       <View style={styles.container}>
         <DiagonalBlock height={insets.top + 360} />
 

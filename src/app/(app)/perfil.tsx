@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StatusBar, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PlayerAvatarDropzone } from '../../components/PlayerAvatarDropzone';
 import { ACCENT_COLORS, AppColors, getContrastTextColor, ThemePreference } from '../../constants/colors';
 import { Fonts } from '../../constants/fonts';
 import { useAuth } from '../../providers/AuthProvider';
@@ -71,9 +72,13 @@ export default function PerfilScreen() {
 
         {/* Tarjeta de usuario */}
         <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Ionicons name="person" size={34} color={colors.text.onPrimary} />
-          </View>
+          <PlayerAvatarDropzone
+            storageKey={`user:${session?.user?.id ?? 'guest'}`}
+            width={64}
+            height={64}
+            rounded
+            accessibilityLabel="Cambiar foto de perfil"
+          />
           <View style={styles.profileInfo}>
             {fullName ? <Text style={styles.profileName} numberOfLines={1}>{fullName}</Text> : null}
             <Text style={styles.profileEmail} numberOfLines={1}>
@@ -83,9 +88,6 @@ export default function PerfilScreen() {
               <Text style={styles.rolePillText}>{roleLabel}</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.editChip} activeOpacity={0.7}>
-            <Ionicons name="camera-outline" size={18} color={colors.text.secondary} />
-          </TouchableOpacity>
         </View>
 
         {/* Sección Apariencia */}
