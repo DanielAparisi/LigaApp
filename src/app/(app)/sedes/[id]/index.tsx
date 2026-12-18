@@ -97,7 +97,7 @@ export default function SedeHomePage() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} backgroundColor={colors.primary} />
+      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <DiagonalBlock height={insets.top + 290} />
         <View style={[styles.content, { paddingTop: insets.top + 16 }]}>

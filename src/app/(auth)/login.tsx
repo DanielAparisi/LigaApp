@@ -150,7 +150,7 @@ export default function LoginScreen() {
 
   return (
     <>
-      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} backgroundColor={colors.primary} />
+      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} />
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

@@ -91,7 +91,7 @@ export default function SeleccionRol() {
 
   return (
     <>
-      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} backgroundColor={colors.primary} />
+      <StatusBar barStyle={isDark ? 'dark-content' : 'light-content'} />
       <View style={styles.container}>
         <ScrollView
           contentContainerStyle={styles.scrollContainer}

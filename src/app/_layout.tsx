@@ -44,10 +44,7 @@ function AppNavigator() {
 
   return (
     <AuthGuard>
-      <StatusBar
-        style={isDark ? 'light' : 'dark'}
-        backgroundColor={colors.background.primary}
-      />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
