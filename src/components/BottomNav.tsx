@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fonts } from '../constants/fonts';
 import { useTheme } from '../providers/ThemeProvider';
 
-export type NavTab = 'inicio' | 'tabla' | 'liga' | 'equipos' | 'partidos';
+export type NavTab = 'inicio' | 'tabla' | 'liga' | 'equipos' | 'partidos' | 'logros';
 
 const TABS: { id: NavTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { id: 'inicio', label: 'Inicio', icon: 'home' },
@@ -14,6 +14,7 @@ const TABS: { id: NavTab; label: string; icon: keyof typeof Ionicons.glyphMap }[
   { id: 'liga', label: 'Liga', icon: 'football' },
   { id: 'equipos', label: 'Equipos', icon: 'shirt' },
   { id: 'partidos', label: 'Partidos', icon: 'calendar' },
+  { id: 'logros', label: 'Logros', icon: 'medal' },
 ];
 
 export function BottomNav({ sedeId, active }: { sedeId: string; active: NavTab }) {
@@ -27,6 +28,7 @@ export function BottomNav({ sedeId, active }: { sedeId: string; active: NavTab }
     liga: `/(app)/sedes/${sedeId}` as Href,
     equipos: `/(app)/sedes/${sedeId}/equipos` as Href,
     partidos: `/(app)/sedes/${sedeId}/jornadas/partidos` as Href,
+    logros: `/(app)/sedes/${sedeId}/goleadores` as Href,
   };
 
   return (
@@ -75,5 +77,5 @@ const styles = StyleSheet.create({
   item: { flex: 1, height: 56, alignItems: 'center', justifyContent: 'center', gap: 4 },
   itemActive: { transform: [{ skewX: '-8deg' }] },
   pressed: { opacity: 0.7 },
-  label: { fontFamily: Fonts.heading, fontSize: 14, textTransform: 'uppercase' },
+  label: { fontFamily: Fonts.heading, fontSize: 12, textTransform: 'uppercase' },
 });

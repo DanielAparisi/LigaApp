@@ -284,3 +284,84 @@ export function getPlayerById(
   }
   return undefined;
 }
+
+export interface PichichiEntry {
+  player: LeaguePlayer;
+  team: LeagueTeam;
+  goles: number;
+  partidos: number;
+  promedio: string;
+}
+
+export interface ZamoraEntry {
+  player: LeaguePlayer;
+  team: LeagueTeam;
+  golesEnContra: number;
+  partidos: number;
+  coeficiente: number;
+  coeficienteLabel: string;
+  porteriasCero: number;
+}
+
+export function getPichichisBySede(
+  sedeId: string,
+  division?: string,
+): PichichiEntry[] {
+  const teams = getTeamsBySede(sedeId).filter(
+    (t) => !division || division === 'Todas' || t.division === division,
+  );
+  const entries: PichichiEntry[] = [];
+
+  for (const team of teams) {
+    for (const player of team.jugadores) {
+      if (player.goles <= 0) continue;
+      entries.push({
+        player,
+        team,
+        goles: player.goles,
+        partidos: player.partidos,
+        promedio: (player.goles / Math.max(1, player.partidos)).toFixed(2),
+      });
+    }
+  }
+
+  return entries.sort((a, b) => {
+    if (b.goles !== a.goles) return b.goles - a.goles;
+    return Number(b.promedio) - Number(a.promedio);
+  });
+}
+
+export function getZamorasBySede(
+  sedeId: string,
+  division?: string,
+): ZamoraEntry[] {
+  const teams = getTeamsBySede(sedeId).filter(
+    (t) => !division || division === 'Todas' || t.division === division,
+  );
+  const entries: ZamoraEntry[] = [];
+
+  teams.forEach((team, teamIdx) => {
+    const mainKeeper = team.jugadores.find((p) => p.posicion === 'POR');
+    if (!mainKeeper) return;
+
+    const partidos = Math.max(6, mainKeeper.partidos);
+    const golesEnContra = 5 + ((teamIdx * 3 + mainKeeper.numero) % 14);
+    const coeficiente = golesEnContra / partidos;
+    const porteriasCero = Math.max(0, Math.floor((partidos - golesEnContra / 2) / 2));
+
+    entries.push({
+      player: mainKeeper,
+      team,
+      golesEnContra,
+      partidos,
+      coeficiente,
+      coeficienteLabel: coeficiente.toFixed(2),
+      porteriasCero,
+    });
+  });
+
+  return entries.sort((a, b) => {
+    if (a.coeficiente !== b.coeficiente) return a.coeficiente - b.coeficiente;
+    return a.golesEnContra - b.golesEnContra;
+  });
+}
