@@ -125,11 +125,11 @@ export default function JugadorDetailScreen() {
               {player.nombre}
             </Text>
             <Text style={styles.playerRole}>{POSITION_LABELS[player.posicion]}</Text>
-            {Platform.OS === 'web' ? (
-              <Text style={styles.photoHint}>
-                Arrastra una imagen sobre la foto o pulsa para subirla
-              </Text>
-            ) : null}
+            <Text style={styles.photoHint}>
+              {Platform.OS === 'web'
+                ? 'Arrastra una imagen sobre la foto o pulsa para subirla'
+                : 'Pulsa la foto para elegir de la galería o hacer una'}
+            </Text>
 
             <TouchableOpacity
               style={styles.teamChip}

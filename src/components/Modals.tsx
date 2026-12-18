@@ -1,349 +1,367 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useMemo } from 'react';
 import {
-    Dimensions,
-    Modal,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  Dimensions,
+  Modal,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { AppColors, getContrastTextColor } from '../constants/colors';
+import { Fonts } from '../constants/fonts';
+import { useTheme } from '../providers/ThemeProvider';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 interface GenericModalProps {
-    visible: boolean;
-    onClose: () => void;
-    title?: string;
-    children: ReactNode;
-    showCloseButton?: boolean;
-    type?: 'default' | 'success' | 'error' | 'warning' | 'info';
-    animationType?: 'slide' | 'fade' | 'none';
-    closable?: boolean;
+  visible: boolean;
+  onClose: () => void;
+  title?: string;
+  children: ReactNode;
+  showCloseButton?: boolean;
+  type?: 'default' | 'success' | 'error' | 'warning' | 'info';
+  icon?: keyof typeof Ionicons.glyphMap;
+  animationType?: 'slide' | 'fade' | 'none';
+  closable?: boolean;
 }
 
 export const GenericModal: React.FC<GenericModalProps> = ({
-    visible,
-    onClose,
-    title,
-    children,
-    showCloseButton = true,
-    type = 'default',
-    animationType = 'fade',
-    closable = true,
+  visible,
+  onClose,
+  title,
+  children,
+  showCloseButton = true,
+  type = 'default',
+  icon,
+  animationType = 'fade',
+  closable = true,
 }) => {
-    const getModalColors = () => {
-        switch (type) {
-            case 'success':
-                return {
-                    headerColor: '#4CAF50',
-                    iconName: 'checkmark-circle' as const,
-                };
-            case 'error':
-                return {
-                    headerColor: '#F44336',
-                    iconName: 'close-circle' as const,
-                };
-            case 'warning':
-                return {
-                    headerColor: '#FF9800',
-                    iconName: 'warning' as const,
-                };
-            case 'info':
-                return {
-                    headerColor: '#2196F3',
-                    iconName: 'information-circle' as const,
-                };
-            default:
-                return {
-                    headerColor: '#FF6B35',
-                    iconName: 'apps' as const,
-                };
-        }
-    };
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
-    const { headerColor, iconName } = getModalColors();
+  const getModalConfig = () => {
+    switch (type) {
+      case 'success':
+        return {
+          accentColor: colors.status.success,
+          iconName: icon ?? ('checkmark-circle-outline' as const),
+        };
+      case 'error':
+        return {
+          accentColor: colors.status.error,
+          iconName: icon ?? ('alert-circle-outline' as const),
+        };
+      case 'warning':
+        return {
+          accentColor: colors.status.warning,
+          iconName: icon ?? ('warning-outline' as const),
+        };
+      case 'info':
+        return {
+          accentColor: colors.primary,
+          iconName: icon ?? ('information-circle-outline' as const),
+        };
+      default:
+        return {
+          accentColor: colors.primary,
+          iconName: icon ?? ('shield-checkmark-outline' as const),
+        };
+    }
+  };
 
-    const handleBackdropPress = () => {
-        if (closable) {
-            onClose();
-        }
-    };
+  const { accentColor, iconName } = getModalConfig();
 
-    return (
-        <Modal
-            animationType={animationType}
-            transparent={true}
-            visible={visible}
-            onRequestClose={closable ? onClose : undefined}
-            statusBarTranslucent={true}
+  const handleBackdropPress = () => {
+    if (closable) {
+      onClose();
+    }
+  };
+
+  return (
+    <Modal
+      animationType={animationType}
+      transparent={true}
+      visible={visible}
+      onRequestClose={closable ? onClose : undefined}
+      statusBarTranslucent={true}
+    >
+      <StatusBar barStyle="light-content" />
+
+      <TouchableOpacity
+        style={styles.backdrop}
+        activeOpacity={1}
+        onPress={handleBackdropPress}
+      >
+        <TouchableOpacity
+          style={[styles.modalContainer, { borderTopColor: accentColor }]}
+          activeOpacity={1}
+          onPress={(e) => e.stopPropagation()}
         >
-            <StatusBar backgroundColor="rgba(0, 0, 0, 0.8)" barStyle="light-content" />
-            
-            {/* Backdrop */}
-            <TouchableOpacity
-                style={styles.backdrop}
-                activeOpacity={1}
-                onPress={handleBackdropPress}
-            >
-                {/* Modal Container */}
-                <TouchableOpacity
-                    style={[styles.modalContainer, { borderTopColor: headerColor }]}
-                    activeOpacity={1}
-                    onPress={(e) => e.stopPropagation()}
-                >
-                    {/* Header */}
-                    {(title || showCloseButton) && (
-                        <View style={styles.header}>
-                            <View style={styles.headerLeft}>
-                                <View style={[styles.iconContainer, { backgroundColor: `${headerColor}20` }]}>
-                                    <Ionicons 
-                                        name={iconName} 
-                                        size={24} 
-                                        color={headerColor} 
-                                    />
-                                </View>
-                                {title && (
-                                    <Text style={styles.title} numberOfLines={1}>
-                                        {title}
-                                    </Text>
-                                )}
-                            </View>
-                            
-                            {showCloseButton && closable && (
-                                <TouchableOpacity
-                                    style={styles.closeButton}
-                                    onPress={onClose}
-                                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                                >
-                                    <Ionicons name="close" size={20} color="#888" />
-                                </TouchableOpacity>
-                            )}
-                        </View>
-                    )}
+          {(title || showCloseButton) && (
+            <View style={styles.header}>
+              <View style={styles.headerLeft}>
+                <View style={[styles.iconBox, { backgroundColor: accentColor }]}>
+                  <Ionicons
+                    name={iconName}
+                    size={20}
+                    color={getContrastTextColor(accentColor)}
+                  />
+                </View>
+                {title ? (
+                  <Text style={styles.title} numberOfLines={1}>
+                    {title}
+                  </Text>
+                ) : null}
+              </View>
 
-                    {/* Content */}
-                    <View style={styles.content}>
-                        {children}
-                    </View>
+              {showCloseButton && closable ? (
+                <TouchableOpacity
+                  style={styles.closeButton}
+                  onPress={onClose}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityLabel="Cerrar"
+                >
+                  <Ionicons name="close" size={18} color={colors.text.secondary} />
                 </TouchableOpacity>
-            </TouchableOpacity>
-        </Modal>
-    );
+              ) : null}
+            </View>
+          )}
+
+          <View style={styles.content}>{children}</View>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </Modal>
+  );
 };
 
-// Componentes específicos para casos comunes
 interface ConfirmModalProps {
-    visible: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-    title: string;
-    message: string;
-    confirmText?: string;
-    cancelText?: string;
-    type?: 'default' | 'danger' | 'warning';
+  visible: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  type?: 'default' | 'danger' | 'warning';
+  icon?: keyof typeof Ionicons.glyphMap;
 }
 
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({
-    visible,
-    onClose,
-    onConfirm,
-    title,
-    message,
-    confirmText = 'Confirmar',
-    cancelText = 'Cancelar',
-    type = 'default',
+  visible,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmText = 'Confirmar',
+  cancelText = 'Cancelar',
+  type = 'default',
+  icon,
 }) => {
-    const getConfirmButtonStyle = () => {
-        switch (type) {
-            case 'danger':
-                return { backgroundColor: '#F44336' };
-            case 'warning':
-                return { backgroundColor: '#FF9800' };
-            default:
-                return { backgroundColor: '#FF6B35' };
-        }
-    };
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
-    return (
-        <GenericModal
-            visible={visible}
-            onClose={onClose}
-            title={title}
-            type={type === 'danger' ? 'error' : type === 'warning' ? 'warning' : 'default'}
-            showCloseButton={false}
+  const confirmBg =
+    type === 'danger'
+      ? colors.status.error
+      : type === 'warning'
+      ? colors.status.warning
+      : colors.primary;
+  const confirmTextColor = getContrastTextColor(confirmBg);
+
+  return (
+    <GenericModal
+      visible={visible}
+      onClose={onClose}
+      title={title}
+      type={type === 'danger' ? 'error' : type === 'warning' ? 'warning' : 'default'}
+      icon={icon}
+      showCloseButton={false}
+    >
+      <Text style={styles.message}>{message}</Text>
+
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={onClose}
+          activeOpacity={0.8}
         >
-            <Text style={styles.message}>{message}</Text>
-            
-            <View style={styles.buttonContainer}>
-                <TouchableOpacity
-                    style={styles.cancelButton}
-                    onPress={onClose}
-                >
-                    <Text style={styles.cancelButtonText}>{cancelText}</Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity
-                    style={[styles.confirmButton, getConfirmButtonStyle()]}
-                    onPress={() => {
-                        onConfirm();
-                        onClose();
-                    }}
-                >
-                    <Text style={styles.confirmButtonText}>{confirmText}</Text>
-                </TouchableOpacity>
-            </View>
-        </GenericModal>
-    );
+          <Text style={styles.cancelButtonText}>{cancelText}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.confirmButton, { backgroundColor: confirmBg }]}
+          onPress={() => {
+            onConfirm();
+            onClose();
+          }}
+          activeOpacity={0.85}
+        >
+          <Text style={[styles.confirmButtonText, { color: confirmTextColor }]}>
+            {confirmText}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </GenericModal>
+  );
 };
 
 interface InfoModalProps {
-    visible: boolean;
-    onClose: () => void;
-    title: string;
-    message: string;
-    buttonText?: string;
-    type?: 'success' | 'error' | 'warning' | 'info';
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  message: string;
+  buttonText?: string;
+  type?: 'success' | 'error' | 'warning' | 'info';
+  icon?: keyof typeof Ionicons.glyphMap;
 }
 
 export const InfoModal: React.FC<InfoModalProps> = ({
-    visible,
-    onClose,
-    title,
-    message,
-    buttonText = 'Entendido',
-    type = 'info',
+  visible,
+  onClose,
+  title,
+  message,
+  buttonText = 'Entendido',
+  type = 'info',
+  icon,
 }) => {
-    return (
-        <GenericModal
-            visible={visible}
-            onClose={onClose}
-            title={title}
-            type={type}
-            showCloseButton={false}
-        >
-            <Text style={styles.message}>{message}</Text>
-            
-            <TouchableOpacity
-                style={styles.singleButton}
-                onPress={onClose}
-            >
-                <Text style={styles.singleButtonText}>{buttonText}</Text>
-            </TouchableOpacity>
-        </GenericModal>
-    );
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const singleTextColor = getContrastTextColor(colors.primary);
+
+  return (
+    <GenericModal
+      visible={visible}
+      onClose={onClose}
+      title={title}
+      type={type}
+      icon={icon}
+      showCloseButton={false}
+    >
+      <Text style={styles.message}>{message}</Text>
+
+      <TouchableOpacity
+        style={styles.singleButton}
+        onPress={onClose}
+        activeOpacity={0.85}
+      >
+        <Text style={[styles.singleButtonText, { color: singleTextColor }]}>
+          {buttonText}
+        </Text>
+      </TouchableOpacity>
+    </GenericModal>
+  );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) =>
+  StyleSheet.create({
     backdrop: {
-        flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 20,
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.72)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 20,
     },
     modalContainer: {
-        backgroundColor: '#2a2a2a',
-        borderRadius: 16,
-        minWidth: screenWidth * 0.85,
-        maxWidth: screenWidth * 0.95,
-        maxHeight: screenHeight * 0.8,
-        borderTopWidth: 4,
-        shadowColor: '#000',
-        shadowOffset: {
-            width: 0,
-            height: 8,
-        },
-        shadowOpacity: 0.5,
-        shadowRadius: 16,
-        elevation: 20,
+      backgroundColor: colors.background.secondary,
+      width: '100%',
+      maxWidth: Math.min(400, screenWidth * 0.92),
+      maxHeight: screenHeight * 0.8,
+      borderTopWidth: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        paddingVertical: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: '#3a3a3a',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 18,
+      paddingVertical: 14,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
     },
     headerLeft: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      gap: 12,
     },
-    iconContainer: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: 12,
+    iconBox: {
+      width: 36,
+      height: 36,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     title: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#ffffff',
-        flex: 1,
+      fontFamily: Fonts.heading,
+      fontSize: 20,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+      color: colors.text.primary,
+      flex: 1,
     },
     closeButton: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        backgroundColor: 'rgba(136, 136, 136, 0.1)',
-        alignItems: 'center',
-        justifyContent: 'center',
+      width: 32,
+      height: 32,
+      backgroundColor: colors.background.primary,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     content: {
-        paddingHorizontal: 20,
-        paddingVertical: 20,
+      paddingHorizontal: 18,
+      paddingVertical: 18,
     },
     message: {
-        fontSize: 16,
-        color: '#cccccc',
-        lineHeight: 24,
-        marginBottom: 24,
-        textAlign: 'center',
+      fontSize: 15,
+      color: colors.text.secondary,
+      lineHeight: 22,
+      marginBottom: 20,
     },
     buttonContainer: {
-        flexDirection: 'row',
-        gap: 12,
+      flexDirection: 'row',
+      gap: 10,
     },
     cancelButton: {
-        flex: 1,
-        backgroundColor: '#3a3a3a',
-        borderRadius: 12,
-        paddingVertical: 14,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#4a4a4a',
+      flex: 1,
+      backgroundColor: colors.background.primary,
+      paddingVertical: 13,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     cancelButtonText: {
-        color: '#cccccc',
-        fontSize: 16,
-        fontWeight: '600',
+      fontFamily: Fonts.heading,
+      fontSize: 15,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+      color: colors.text.primary,
     },
     confirmButton: {
-        flex: 1,
-        borderRadius: 12,
-        paddingVertical: 14,
-        alignItems: 'center',
+      flex: 1,
+      paddingVertical: 13,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     confirmButtonText: {
-        color: '#ffffff',
-        fontSize: 16,
-        fontWeight: 'bold',
+      fontFamily: Fonts.heading,
+      fontSize: 15,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
     },
     singleButton: {
-        backgroundColor: '#FF6B35',
-        borderRadius: 12,
-        paddingVertical: 14,
-        alignItems: 'center',
+      backgroundColor: colors.primary,
+      paddingVertical: 13,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     singleButtonText: {
-        color: '#ffffff',
-        fontSize: 16,
-        fontWeight: 'bold',
+      fontFamily: Fonts.heading,
+      fontSize: 15,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
     },
-});
+  });

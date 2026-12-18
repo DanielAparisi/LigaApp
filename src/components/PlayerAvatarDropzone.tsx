@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -130,27 +131,89 @@ export function PlayerAvatarDropzone({
     };
   }, [processFile]);
 
+  const pickFromLibrary = useCallback(async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        'Permiso necesario',
+        'Necesitamos acceso a tu galería para elegir una foto de perfil.',
+      );
+      return;
+    }
+
+    setProcessing(true);
+    setErrorMsg(null);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.75,
+      });
+      if (!result.canceled && result.assets[0]?.uri) {
+        await setPhoto(result.assets[0].uri);
+      }
+    } catch {
+      setErrorMsg('No se pudo abrir la galería.');
+    } finally {
+      setProcessing(false);
+    }
+  }, [setPhoto]);
+
+  const takePhotoWithCamera = useCallback(async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        'Permiso necesario',
+        'Necesitamos acceso a la cámara para hacer una foto de perfil.',
+      );
+      return;
+    }
+
+    setProcessing(true);
+    setErrorMsg(null);
+    try {
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.75,
+      });
+      if (!result.canceled && result.assets[0]?.uri) {
+        await setPhoto(result.assets[0].uri);
+      }
+    } catch {
+      setErrorMsg('No se pudo abrir la cámara.');
+    } finally {
+      setProcessing(false);
+    }
+  }, [setPhoto]);
+
   const handlePress = () => {
     if (Platform.OS === 'web') {
       fileInputRef.current?.click();
       return;
     }
 
+    const buttons: {
+      text: string;
+      style?: 'default' | 'cancel' | 'destructive';
+      onPress?: () => void;
+    }[] = [
+      { text: 'Elegir de la galería', onPress: () => void pickFromLibrary() },
+      { text: 'Hacer foto con cámara', onPress: () => void takePhotoWithCamera() },
+    ];
+
     if (photoUri) {
-      Alert.alert(
-        'Foto de perfil',
-        '¿Quieres quitar la foto actual? En la versión web también puedes arrastrar y soltar una imagen nueva.',
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Quitar foto', style: 'destructive', onPress: () => void clearPhoto() },
-        ],
-      );
-    } else {
-      Alert.alert(
-        'Cambiar foto',
-        'En la versión web puedes arrastrar y soltar una imagen directamente sobre el recuadro o seleccionarla desde tu dispositivo.',
-      );
+      buttons.push({
+        text: 'Quitar foto',
+        style: 'destructive',
+        onPress: () => void clearPhoto(),
+      });
     }
+
+    buttons.push({ text: 'Cancelar', style: 'cancel' });
+
+    Alert.alert('Foto de perfil', 'Elige cómo actualizar la foto', buttons);
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

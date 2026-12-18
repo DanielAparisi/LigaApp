@@ -220,6 +220,7 @@ export default function SedesScreen() {
         confirmText="Cerrar Sesión"
         cancelText="Cancelar"
         type="danger"
+        icon="log-out-outline"
       />
 
       <InfoModal
