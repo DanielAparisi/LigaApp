@@ -365,3 +365,205 @@ export function getZamorasBySede(
     return a.golesEnContra - b.golesEnContra;
   });
 }
+
+export type MatchStatus = 'finalizado' | 'en_vivo' | 'programado';
+export type MatchEventType = 'gol' | 'amarilla' | 'roja';
+
+export interface MatchEvent {
+  id: string;
+  minuto: number;
+  tipo: MatchEventType;
+  side: 'local' | 'visitante';
+  playerId: string;
+  playerName: string;
+  playerNumber: number;
+}
+
+export interface LeagueMatch {
+  id: string;
+  sedeId: string;
+  division: string;
+  jornada: number;
+  fecha: string;
+  hora: string;
+  campo: string;
+  estado: MatchStatus;
+  minutoActual?: number;
+  local: LeagueTeam;
+  visitante: LeagueTeam;
+  golesLocal: number | null;
+  golesVisitante: number | null;
+  eventos: MatchEvent[];
+  arbitro: string;
+}
+
+const MATCH_DATES_BY_JORNADA: Record<number, string> = {
+  9: 'Dom 07 Dic',
+  10: 'Dom 14 Dic',
+  11: 'Sáb 20 Dic',
+  12: 'Dom 28 Dic',
+};
+
+const MATCH_HOURS = ['17:00', '18:00', '19:00', '20:00', '21:00'];
+const REFEREES = ['C. Mendoza', 'R. Navarro', 'A. Delgado', 'J. Serrano', 'M. Velasco'];
+
+function buildMatchEvents(
+  matchId: string,
+  local: LeagueTeam,
+  visitante: LeagueTeam,
+  golesLocal: number,
+  golesVisitante: number,
+  seed: number,
+): MatchEvent[] {
+  const events: MatchEvent[] = [];
+  const localScorers = local.jugadores.filter((p) => p.posicion !== 'POR');
+  const awayScorers = visitante.jugadores.filter((p) => p.posicion !== 'POR');
+
+  for (let i = 0; i < golesLocal; i++) {
+    const player = localScorers[(seed + i * 2) % localScorers.length] ?? local.jugadores[0];
+    events.push({
+      id: `${matchId}-gl-${i}`,
+      minuto: 6 + ((seed * 7 + i * 11) % 42),
+      tipo: 'gol',
+      side: 'local',
+      playerId: player.id,
+      playerName: player.nombre,
+      playerNumber: player.numero,
+    });
+  }
+
+  for (let i = 0; i < golesVisitante; i++) {
+    const player = awayScorers[(seed + i * 3) % awayScorers.length] ?? visitante.jugadores[0];
+    events.push({
+      id: `${matchId}-gv-${i}`,
+      minuto: 9 + ((seed * 5 + i * 13) % 40),
+      tipo: 'gol',
+      side: 'visitante',
+      playerId: player.id,
+      playerName: player.nombre,
+      playerNumber: player.numero,
+    });
+  }
+
+  if (seed % 2 === 0 && localScorers.length > 0) {
+    const booked = localScorers[(seed + 1) % localScorers.length];
+    events.push({
+      id: `${matchId}-yl-0`,
+      minuto: 18 + (seed % 25),
+      tipo: 'amarilla',
+      side: 'local',
+      playerId: booked.id,
+      playerName: booked.nombre,
+      playerNumber: booked.numero,
+    });
+  }
+
+  if (seed % 3 === 0 && awayScorers.length > 0) {
+    const booked = awayScorers[(seed + 2) % awayScorers.length];
+    events.push({
+      id: `${matchId}-yv-0`,
+      minuto: 24 + (seed % 22),
+      tipo: seed % 6 === 0 ? 'roja' : 'amarilla',
+      side: 'visitante',
+      playerId: booked.id,
+      playerName: booked.nombre,
+      playerNumber: booked.numero,
+    });
+  }
+
+  return events.sort((a, b) => a.minuto - b.minuto);
+}
+
+export function getMatchesBySede(sedeId: string): LeagueMatch[] {
+  const teams = getTeamsBySede(sedeId);
+  const divisions = SEDE_DIVISIONS[sedeId] ?? ['1ª División'];
+  const matches: LeagueMatch[] = [];
+  const jornadas = [9, 10, 11, 12];
+
+  divisions.forEach((division, divIdx) => {
+    const divTeams = teams.filter((t) => t.division === division);
+    if (divTeams.length < 2) return;
+
+    jornadas.forEach((jornada, jIdx) => {
+      const pairCount = Math.floor(divTeams.length / 2);
+      for (let p = 0; p < pairCount; p++) {
+        const localIdx = (p * 2 + jIdx) % divTeams.length;
+        let awayIdx = (p * 2 + 1 + jIdx) % divTeams.length;
+        if (awayIdx === localIdx) {
+          awayIdx = (localIdx + 1) % divTeams.length;
+        }
+
+        const local = divTeams[localIdx];
+        const visitante = divTeams[awayIdx];
+        const seed = divIdx * 17 + jIdx * 11 + p * 5 + Number(sedeId || 1);
+        const matchId = `s${sedeId}-d${divIdx + 1}-j${jornada}-m${p + 1}`;
+
+        let estado: MatchStatus = 'programado';
+        let minutoActual: number | undefined;
+        let golesLocal: number | null = null;
+        let golesVisitante: number | null = null;
+
+        if (jornada === 9) {
+          estado = 'finalizado';
+          golesLocal = (seed + p) % 5;
+          golesVisitante = (seed * 2 + 1) % 4;
+        } else if (jornada === 10) {
+          if (p === 0 && divIdx === 0) {
+            estado = 'en_vivo';
+            minutoActual = 37;
+            golesLocal = 2;
+            golesVisitante = 1;
+          } else if (p === 1 && divIdx === 0) {
+            estado = 'en_vivo';
+            minutoActual = 22;
+            golesLocal = 1;
+            golesVisitante = 1;
+          } else {
+            estado = 'finalizado';
+            golesLocal = (seed + 1) % 4;
+            golesVisitante = (seed + p * 2) % 4;
+          }
+        }
+
+        const eventos =
+          estado === 'programado'
+            ? []
+            : buildMatchEvents(
+                matchId,
+                local,
+                visitante,
+                golesLocal ?? 0,
+                golesVisitante ?? 0,
+                seed,
+              );
+
+        matches.push({
+          id: matchId,
+          sedeId,
+          division,
+          jornada,
+          fecha: MATCH_DATES_BY_JORNADA[jornada] ?? 'Por confirmar',
+          hora: MATCH_HOURS[(p + divIdx) % MATCH_HOURS.length],
+          campo: local.campo,
+          estado,
+          minutoActual,
+          local,
+          visitante,
+          golesLocal,
+          golesVisitante,
+          eventos,
+          arbitro: REFEREES[(seed + p) % REFEREES.length],
+        });
+      }
+    });
+  });
+
+  return matches;
+}
+
+export function getMatchById(
+  sedeId: string,
+  matchId: string,
+): LeagueMatch | undefined {
+  return getMatchesBySede(sedeId).find((m) => m.id === matchId);
+}

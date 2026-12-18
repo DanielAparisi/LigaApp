@@ -33,6 +33,7 @@ import { BottomNav } from '../../../../components/BottomNav';
 import { DiagonalBlock } from '../../../../components/DiagonalBlock';
 import { AppColors } from '../../../../constants/colors';
 import { Fonts } from '../../../../constants/fonts';
+import { getMatchesBySede } from '../../../../constants/leagueData';
 import { useAuth } from '../../../../providers/AuthProvider';
 import { useTheme } from '../../../../providers/ThemeProvider';
 
@@ -92,6 +93,15 @@ export default function SedeHomePage() {
 
   const openSection = (path: string) => router.push(`/(app)/sedes/${id}/${path}` as Href);
 
+  const featuredMatch = useMemo(() => {
+    const matches = getMatchesBySede(id ?? '1');
+    return (
+      matches.find((m) => m.estado === 'en_vivo') ??
+      matches.find((m) => m.estado === 'programado') ??
+      matches[0]
+    );
+  }, [id]);
+
   const availableOptions = menuOptions.filter((option) => hasPermission(option.permission));
   const availableQuickActions = quickActions.filter((action) => hasPermission(action.permission));
 
@@ -110,14 +120,36 @@ export default function SedeHomePage() {
           </TouchableOpacity>
           <Text style={styles.title}>Liga Sede {id}</Text>
 
-          <View style={styles.matchCard}>
-            <Text style={styles.matchLabel}>Próximo partido · Por confirmar</Text>
+          <TouchableOpacity
+            style={styles.matchCard}
+            onPress={() =>
+              featuredMatch
+                ? openSection(`partidos/${featuredMatch.id}`)
+                : openSection('jornadas/partidos')
+            }
+            activeOpacity={0.85}
+          >
+            <Text style={styles.matchLabel}>
+              {featuredMatch
+                ? featuredMatch.estado === 'en_vivo'
+                  ? `En vivo · ${featuredMatch.minutoActual ?? 1}' · ${featuredMatch.division}`
+                  : `Próximo partido · ${featuredMatch.fecha} · ${featuredMatch.hora}`
+                : 'Próximo partido · Por confirmar'}
+            </Text>
             <View style={styles.matchTeams}>
-              <Text style={styles.matchTeam}>Local</Text>
-              <Text style={styles.versus}>VS</Text>
-              <Text style={styles.matchTeam}>Visitante</Text>
+              <Text style={styles.matchTeam} numberOfLines={1}>
+                {featuredMatch ? featuredMatch.local.nombre : 'Local'}
+              </Text>
+              <Text style={styles.versus}>
+                {featuredMatch && featuredMatch.golesLocal !== null && featuredMatch.golesVisitante !== null
+                  ? `${featuredMatch.golesLocal} - ${featuredMatch.golesVisitante}`
+                  : 'VS'}
+              </Text>
+              <Text style={styles.matchTeam} numberOfLines={1}>
+                {featuredMatch ? featuredMatch.visitante.nombre : 'Visitante'}
+              </Text>
             </View>
-          </View>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.standingsPreview}
