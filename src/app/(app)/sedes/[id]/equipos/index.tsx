@@ -1,145 +1,112 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Href, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Ionicons } from '@expo/vector-icons';
+import { Href, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
-  Image,
-  RefreshControl,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomNav } from "../../../../../components/BottomNav";
-import { AppColors } from "../../../../../constants/colors";
-import { Fonts } from "../../../../../constants/fonts";
-import { useTheme } from "../../../../../providers/ThemeProvider";
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomNav } from '../../../../../components/BottomNav';
+import { AppColors, getContrastTextColor } from '../../../../../constants/colors';
+import { Fonts } from '../../../../../constants/fonts';
+import {
+  getTeamsBySede,
+  LeagueTeam,
+  SEDE_DIVISIONS,
+  SEDE_NAMES,
+} from '../../../../../constants/leagueData';
+import { useTheme } from '../../../../../providers/ThemeProvider';
 
-interface DemoTeam {
-  idTeam: string;
-  strTeam: string;
-  strBadge?: string | null;
-  strTeamBadge?: string | null;
-  strStadium?: string | null;
-  intFormedYear?: string | null;
-}
-
-const DEMO_LEAGUES = [
-  { id: "4335", label: "La Liga" },
-  { id: "4328", label: "Premier" },
-] as const;
+const ALL_DIVISIONS = 'Todas';
 
 export default function EquiposScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const sedeId = id ?? '1';
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const [leagueId, setLeagueId] = useState<string>(DEMO_LEAGUES[0].id);
-  const [teams, setTeams] = useState<DemoTeam[]>([]);
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchTeams = useCallback(
-    async (selectedLeagueId: string, isRefresh = false) => {
-      if (!isRefresh) setLoading(true);
-      setError(null);
-
-      try {
-        const response = await fetch(
-          `https://www.thesportsdb.com/api/v1/json/3/lookup_all_teams.php?id=${selectedLeagueId}`,
-        );
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const data = await response.json();
-        setTeams(Array.isArray(data?.teams) ? data.teams : []);
-      } catch (err) {
-        console.error("Error cargando equipos demo:", err);
-        setError(
-          "No se pudieron cargar los equipos de prueba. Revisa tu conexión.",
-        );
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [],
+  const sedeName = SEDE_NAMES[sedeId] ?? `Sede ${sedeId}`;
+  const divisionTabs = useMemo(
+    () => [ALL_DIVISIONS, ...(SEDE_DIVISIONS[sedeId] ?? ['1ª División', '2ª División'])],
+    [sedeId],
   );
 
-  useEffect(() => {
-    fetchTeams(leagueId);
-  }, [leagueId, fetchTeams]);
+  const [selectedDivision, setSelectedDivision] = useState<string>(ALL_DIVISIONS);
+  const [search, setSearch] = useState('');
+
+  const allTeams = useMemo(() => getTeamsBySede(sedeId), [sedeId]);
 
   const filteredTeams = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return teams;
-    return teams.filter(
-      (team) =>
-        team.strTeam.toLowerCase().includes(query) ||
-        team.strStadium?.toLowerCase().includes(query),
-    );
-  }, [teams, search]);
+    return allTeams.filter((team) => {
+      const matchesDivision =
+        selectedDivision === ALL_DIVISIONS || team.division === selectedDivision;
+      if (!matchesDivision) return false;
+      if (!query) return true;
+      return (
+        team.nombre.toLowerCase().includes(query) ||
+        team.capitan.toLowerCase().includes(query) ||
+        team.division.toLowerCase().includes(query)
+      );
+    });
+  }, [allTeams, selectedDivision, search]);
 
-  const handleOpenTeam = (team: DemoTeam) => {
-    router.push(
-      `/(app)/sedes/${id}/equipos/jugadores?equipoId=${team.idTeam}&equipoNombre=${encodeURIComponent(team.strTeam)}` as Href,
-    );
+  const handleOpenTeam = (team: LeagueTeam) => {
+    router.push(`/(app)/sedes/${sedeId}/equipos/${team.id}` as Href);
   };
 
-  const renderTeamCard = ({ item }: { item: DemoTeam }) => {
-    const badgeUri = item.strBadge || item.strTeamBadge;
+  const renderTeamCard = ({ item }: { item: LeagueTeam }) => {
+    const badgeTextColor = getContrastTextColor(item.color);
 
     return (
       <TouchableOpacity
         style={styles.card}
         onPress={() => handleOpenTeam(item)}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={`Ver plantilla de ${item.nombre}`}
       >
-        <View style={styles.badgeBox}>
-          {badgeUri ? (
-            <Image
-              source={{ uri: badgeUri }}
-              style={styles.badgeImage}
-              resizeMode="contain"
-            />
-          ) : (
-            <Ionicons name="shield-outline" size={28} color={colors.primary} />
-          )}
+        <View style={[styles.badgeBox, { backgroundColor: item.color }]}>
+          <Text style={[styles.badgeText, { color: badgeTextColor }]}>{item.siglas}</Text>
         </View>
 
         <View style={styles.cardBody}>
           <Text style={styles.teamName} numberOfLines={1}>
-            {item.strTeam}
+            {item.nombre}
           </Text>
-          <Text style={styles.teamMeta} numberOfLines={1}>
-            {item.strStadium || "Estadio por confirmar"}
-            {item.intFormedYear ? ` · ${item.intFormedYear}` : ""}
+          <View style={styles.metaRow}>
+            <Text style={styles.teamDivision}>{item.division}</Text>
+            <Text style={styles.metaDot}>·</Text>
+            <Text style={styles.teamMeta} numberOfLines={1}>
+              {item.jugadores.length} jugadores
+            </Text>
+          </View>
+          <Text style={styles.captainText} numberOfLines={1}>
+            Cap. {item.capitan}
           </Text>
         </View>
 
-        <Ionicons
-          name="chevron-forward"
-          size={20}
-          color={colors.text.secondary}
-        />
+        <View style={styles.rightCol}>
+          <View style={styles.ptsPill}>
+            <Text style={styles.ptsText}>{item.puntos} PTS</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.text.secondary} />
+        </View>
       </TouchableOpacity>
     );
   };
 
   return (
     <View style={styles.container}>
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={colors.background.primary}
-      />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <View style={styles.headerTop}>
@@ -148,14 +115,12 @@ export default function EquiposScreen() {
             onPress={() => router.back()}
             accessibilityLabel="Volver"
           >
-            <Ionicons
-              name="arrow-back"
-              size={24}
-              color={colors.text.onPrimary}
-            />
+            <Ionicons name="arrow-back" size={24} color={colors.text.onPrimary} />
           </TouchableOpacity>
-          <View style={styles.demoBadge}>
-            <Text style={styles.demoBadgeText}>DEMO · TheSportsDB</Text>
+          <View style={styles.sedePill}>
+            <Text style={styles.sedePillText}>
+              Sede {sedeName} · {filteredTeams.length} equipos
+            </Text>
           </View>
         </View>
 
@@ -163,33 +128,32 @@ export default function EquiposScreen() {
           Equi<Text style={styles.titleAccent}>pos</Text>
         </Text>
 
-        <View style={styles.leagueTabs}>
-          {DEMO_LEAGUES.map((league) => {
-            const active = league.id === leagueId;
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.divisionRow}
+        >
+          {divisionTabs.map((division) => {
+            const active = division === selectedDivision;
             return (
               <TouchableOpacity
-                key={league.id}
-                style={[styles.leagueTab, active && styles.leagueTabActive]}
-                onPress={() => setLeagueId(league.id)}
+                key={division}
+                style={[styles.divisionTab, active && styles.divisionTabActive]}
+                onPress={() => setSelectedDivision(division)}
               >
-                <Text
-                  style={[
-                    styles.leagueTabText,
-                    active && styles.leagueTabTextActive,
-                  ]}
-                >
-                  {league.label}
+                <Text style={[styles.divisionText, active && styles.divisionTextActive]}>
+                  {division}
                 </Text>
               </TouchableOpacity>
             );
           })}
-        </View>
+        </ScrollView>
 
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.text.secondary} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Buscar equipo o estadio..."
+            placeholder="Buscar equipo o capitán..."
             placeholderTextColor={colors.text.disabled}
             value={search}
             onChangeText={setSearch}
@@ -197,73 +161,32 @@ export default function EquiposScreen() {
             autoCorrect={false}
           />
           {search.length > 0 && (
-            <TouchableOpacity
-              onPress={() => setSearch("")}
-              accessibilityLabel="Limpiar búsqueda"
-            >
-              <Ionicons
-                name="close-circle"
-                size={18}
-                color={colors.text.secondary}
-              />
+            <TouchableOpacity onPress={() => setSearch('')} accessibilityLabel="Limpiar búsqueda">
+              <Ionicons name="close-circle" size={18} color={colors.text.secondary} />
             </TouchableOpacity>
           )}
         </View>
       </View>
 
-      {loading ? (
-        <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.stateText}>Cargando equipos de prueba...</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.centerState}>
-          <Ionicons
-            name="cloud-offline-outline"
-            size={48}
-            color={colors.primary}
-          />
-          <Text style={styles.stateText}>{error}</Text>
-          <TouchableOpacity
-            style={styles.retryButton}
-            onPress={() => fetchTeams(leagueId)}
-          >
-            <Text style={styles.retryText}>Reintentar</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={filteredTeams}
-          renderItem={renderTeamCard}
-          keyExtractor={(item) => item.idTeam}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                fetchTeams(leagueId, true);
-              }}
-              tintColor={colors.primary}
-            />
-          }
-          ListEmptyComponent={
-            <View style={styles.centerState}>
-              <Ionicons
-                name="shirt-outline"
-                size={48}
-                color={colors.text.disabled}
-              />
-              <Text style={styles.stateText}>
-                No hay equipos que coincidan con &ldquo;{search}&rdquo;.
-              </Text>
-            </View>
-          }
-        />
-      )}
+      <FlatList
+        data={filteredTeams}
+        renderItem={renderTeamCard}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.centerState}>
+            <Ionicons name="shirt-outline" size={48} color={colors.text.disabled} />
+            <Text style={styles.stateText}>
+              {search.trim()
+                ? `No hay equipos que coincidan con "${search.trim()}".`
+                : 'No hay equipos registrados en esta división.'}
+            </Text>
+          </View>
+        }
+      />
 
-      <BottomNav sedeId={id} active="equipos" />
+      <BottomNav sedeId={sedeId} active="equipos" />
     </View>
   );
 }
@@ -273,60 +196,60 @@ const createStyles = (colors: AppColors) =>
     container: { flex: 1, backgroundColor: colors.background.primary },
     header: { paddingHorizontal: 18, paddingBottom: 12, gap: 10 },
     headerTop: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
     },
     backButton: {
       width: 48,
       height: 48,
-      alignItems: "center",
-      justifyContent: "center",
+      alignItems: 'center',
+      justifyContent: 'center',
       backgroundColor: colors.primary,
     },
-    demoBadge: {
-      paddingHorizontal: 10,
-      paddingVertical: 5,
+    sedePill: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
       backgroundColor: colors.background.secondary,
       borderLeftWidth: 3,
       borderLeftColor: colors.primary,
     },
-    demoBadgeText: {
+    sedePillText: {
+      fontFamily: Fonts.heading,
+      fontSize: 13,
+      textTransform: 'uppercase',
       color: colors.text.secondary,
-      fontSize: 12,
-      fontWeight: "700",
-      letterSpacing: 0.5,
     },
     title: {
       fontFamily: Fonts.display,
       fontSize: 56,
       lineHeight: 56,
-      textTransform: "uppercase",
+      textTransform: 'uppercase',
       color: colors.text.primary,
     },
     titleAccent: { color: colors.primary },
-    leagueTabs: { flexDirection: "row", gap: 10 },
-    leagueTab: {
+    divisionRow: { gap: 8, paddingVertical: 2 },
+    divisionTab: {
       paddingHorizontal: 14,
       paddingVertical: 8,
       backgroundColor: colors.background.secondary,
       borderWidth: 1,
       borderColor: colors.border,
     },
-    leagueTabActive: {
+    divisionTabActive: {
       backgroundColor: colors.primary,
       borderColor: colors.primary,
     },
-    leagueTabText: {
+    divisionText: {
       fontFamily: Fonts.heading,
-      fontSize: 16,
-      textTransform: "uppercase",
+      fontSize: 15,
+      textTransform: 'uppercase',
       color: colors.text.secondary,
     },
-    leagueTabTextActive: { color: colors.text.onPrimary },
+    divisionTextActive: { color: colors.text.onPrimary },
     searchBox: {
-      flexDirection: "row",
-      alignItems: "center",
+      flexDirection: 'row',
+      alignItems: 'center',
       gap: 10,
       height: 46,
       paddingHorizontal: 14,
@@ -337,9 +260,9 @@ const createStyles = (colors: AppColors) =>
     searchInput: { flex: 1, color: colors.text.primary, fontSize: 15 },
     listContent: { paddingHorizontal: 18, paddingBottom: 24, gap: 10 },
     card: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
       padding: 12,
       backgroundColor: colors.background.secondary,
       borderLeftWidth: 4,
@@ -348,42 +271,54 @@ const createStyles = (colors: AppColors) =>
     badgeBox: {
       width: 48,
       height: 48,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.background.primary,
-      borderRadius: 8,
-      padding: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    badgeImage: { width: "100%", height: "100%" },
+    badgeText: {
+      fontFamily: Fonts.display,
+      fontSize: 20,
+      letterSpacing: 0.5,
+    },
     cardBody: { flex: 1, gap: 2 },
     teamName: {
       fontFamily: Fonts.heading,
       fontSize: 20,
-      textTransform: "uppercase",
+      textTransform: 'uppercase',
       color: colors.text.primary,
     },
+    metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    teamDivision: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
+      textTransform: 'uppercase',
+    },
+    metaDot: { color: colors.text.disabled, fontSize: 12 },
     teamMeta: { color: colors.text.secondary, fontSize: 13 },
+    captainText: { color: colors.text.disabled, fontSize: 12 },
+    rightCol: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    ptsPill: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      backgroundColor: colors.background.primary,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    ptsText: {
+      fontFamily: Fonts.heading,
+      fontSize: 13,
+      color: colors.text.primary,
+    },
     centerState: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      padding: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 48,
+      paddingHorizontal: 24,
       gap: 12,
     },
     stateText: {
       color: colors.text.secondary,
       fontSize: 15,
-      textAlign: "center",
-    },
-    retryButton: {
-      paddingHorizontal: 20,
-      paddingVertical: 10,
-      backgroundColor: colors.primary,
-    },
-    retryText: {
-      fontFamily: Fonts.heading,
-      fontSize: 18,
-      textTransform: "uppercase",
-      color: colors.text.onPrimary,
+      textAlign: 'center',
     },
   });
