@@ -31,6 +31,7 @@ import { Pressable, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, V
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../../../../components/BottomNav';
 import { DiagonalBlock } from '../../../../components/DiagonalBlock';
+import { JuicePressable, LivePulseDot } from '../../../../components/Juice';
 import { AppColors } from '../../../../constants/colors';
 import { Fonts } from '../../../../constants/fonts';
 import { getMatchesBySede } from '../../../../constants/leagueData';
@@ -120,22 +121,26 @@ export default function SedeHomePage() {
           </TouchableOpacity>
           <Text style={styles.title}>Liga Sede {id}</Text>
 
-          <TouchableOpacity
+          <JuicePressable
             style={styles.matchCard}
             onPress={() =>
               featuredMatch
                 ? openSection(`partidos/${featuredMatch.id}`)
                 : openSection('jornadas/partidos')
             }
-            activeOpacity={0.85}
           >
-            <Text style={styles.matchLabel}>
-              {featuredMatch
-                ? featuredMatch.estado === 'en_vivo'
-                  ? `En vivo · ${featuredMatch.minutoActual ?? 1}' · ${featuredMatch.division}`
-                  : `Próximo partido · ${featuredMatch.fecha} · ${featuredMatch.hora}`
-                : 'Próximo partido · Por confirmar'}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {featuredMatch?.estado === 'en_vivo' ? (
+                <LivePulseDot color={colors.status.error} size={6} />
+              ) : null}
+              <Text style={styles.matchLabel}>
+                {featuredMatch
+                  ? featuredMatch.estado === 'en_vivo'
+                    ? `En vivo · ${featuredMatch.minutoActual ?? 1}' · ${featuredMatch.division}`
+                    : `Próximo partido · ${featuredMatch.fecha} · ${featuredMatch.hora}`
+                  : 'Próximo partido · Por confirmar'}
+              </Text>
+            </View>
             <View style={styles.matchTeams}>
               <Text style={styles.matchTeam} numberOfLines={1}>
                 {featuredMatch ? featuredMatch.local.nombre : 'Local'}
@@ -149,7 +154,7 @@ export default function SedeHomePage() {
                 {featuredMatch ? featuredMatch.visitante.nombre : 'Visitante'}
               </Text>
             </View>
-          </TouchableOpacity>
+          </JuicePressable>
 
           <TouchableOpacity
             style={styles.standingsPreview}

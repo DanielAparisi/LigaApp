@@ -13,8 +13,9 @@ import {
 } from 'react-native';
 import { AppColors, getContrastTextColor } from '../constants/colors';
 import { Fonts } from '../constants/fonts';
+import { usePlayerPhoto } from '../hooks/usePlayerPhoto';
 import { useTheme } from '../providers/ThemeProvider';
-import { readAndResizeImageFile, usePlayerPhoto } from '../utils/playerPhotos';
+import { readAndResizeImageFile } from '../utils/playerPhotos';
 
 interface PlayerAvatarDropzoneProps {
   storageKey: string;

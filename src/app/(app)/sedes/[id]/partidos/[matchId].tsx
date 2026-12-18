@@ -11,6 +11,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../../../../../components/BottomNav';
+import {
+  JuicePressable,
+  LivePulseDot,
+  ScorePopText,
+  StaggerFadeIn,
+} from '../../../../../components/Juice';
 import { GenericModal } from '../../../../../components/Modals';
 import { AppColors, getContrastTextColor } from '../../../../../constants/colors';
 import { Fonts } from '../../../../../constants/fonts';
@@ -21,6 +27,7 @@ import {
   MatchStatus,
   SEDE_NAMES,
 } from '../../../../../constants/leagueData';
+import { useHaptic } from '../../../../../hooks/useHaptic';
 import { useAuth } from '../../../../../providers/AuthProvider';
 import { useTheme } from '../../../../../providers/ThemeProvider';
 
@@ -39,6 +46,7 @@ export default function MatchDetailScreen() {
   const insets = useSafeAreaInsets();
   const { hasPermission } = useAuth();
   const { colors, isDark } = useTheme();
+  const { selection, medium, success } = useHaptic();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const baseMatch = useMemo(
@@ -102,7 +110,7 @@ export default function MatchDetailScreen() {
     router.push(`/(app)/sedes/${sedeId}/equipos/jugadores/${playerId}` as Href);
   };
 
-  const renderEventRow = (ev: MatchEvent) => {
+  const renderEventRow = (ev: MatchEvent, index: number) => {
     const isLocal = ev.side === 'local';
     const teamColor = isLocal ? baseMatch.local.color : baseMatch.visitante.color;
     const iconName: keyof typeof Ionicons.glyphMap =
@@ -117,31 +125,31 @@ export default function MatchDetailScreen() {
       ev.tipo === 'gol' ? 'Gol' : ev.tipo === 'amarilla' ? 'Amarilla' : 'Roja';
 
     return (
-      <TouchableOpacity
-        key={ev.id}
-        style={styles.eventRow}
-        onPress={() => openPlayer(ev.playerId)}
-        activeOpacity={0.8}
-      >
-        <View style={styles.minuteBadge}>
-          <Text style={styles.minuteText}>{ev.minuto}&apos;</Text>
-        </View>
+      <StaggerFadeIn key={ev.id} index={index}>
+        <JuicePressable
+          style={styles.eventRow}
+          onPress={() => openPlayer(ev.playerId)}
+        >
+          <View style={styles.minuteBadge}>
+            <Text style={styles.minuteText}>{ev.minuto}&apos;</Text>
+          </View>
 
-        <View style={[styles.eventTeamBar, { backgroundColor: teamColor }]} />
+          <View style={[styles.eventTeamBar, { backgroundColor: teamColor }]} />
 
-        <Ionicons name={iconName} size={18} color={iconColor} />
+          <Ionicons name={iconName} size={18} color={iconColor} />
 
-        <View style={styles.eventBody}>
-          <Text style={styles.eventPlayer} numberOfLines={1}>
-            #{ev.playerNumber} {ev.playerName}
-          </Text>
-          <Text style={styles.eventMeta}>
-            {eventLabel} · {isLocal ? baseMatch.local.siglas : baseMatch.visitante.siglas}
-          </Text>
-        </View>
+          <View style={styles.eventBody}>
+            <Text style={styles.eventPlayer} numberOfLines={1}>
+              #{ev.playerNumber} {ev.playerName}
+            </Text>
+            <Text style={styles.eventMeta}>
+              {eventLabel} · {isLocal ? baseMatch.local.siglas : baseMatch.visitante.siglas}
+            </Text>
+          </View>
 
-        <Ionicons name="chevron-forward" size={16} color={colors.text.disabled} />
-      </TouchableOpacity>
+          <Ionicons name="chevron-forward" size={16} color={colors.text.disabled} />
+        </JuicePressable>
+      </StaggerFadeIn>
     );
   };
 
@@ -161,11 +169,10 @@ export default function MatchDetailScreen() {
         </View>
 
         {starters.map((player) => (
-          <TouchableOpacity
+          <JuicePressable
             key={player.id}
             style={styles.lineupRow}
             onPress={() => openPlayer(player.id)}
-            activeOpacity={0.8}
           >
             <View style={[styles.dorsalChip, { backgroundColor: teamColor }]}>
               <Text style={[styles.dorsalChipText, { color: badgeTextColor }]}>
@@ -179,7 +186,7 @@ export default function MatchDetailScreen() {
               <Text style={styles.posBadgeText}>{player.posicion}</Text>
             </View>
             <Ionicons name="chevron-forward" size={15} color={colors.text.disabled} />
-          </TouchableOpacity>
+          </JuicePressable>
         ))}
       </View>
     );
@@ -216,7 +223,7 @@ export default function MatchDetailScreen() {
           <View style={styles.heroStatusRow}>
             {matchStatus === 'en_vivo' ? (
               <View style={[styles.statusPill, { backgroundColor: colors.status.error }]}>
-                <View style={styles.liveDot} />
+                <LivePulseDot color="#FFFFFF" size={6} />
                 <Text style={[styles.statusPillText, { color: colors.text.onPrimary }]}>
                   EN VIVO · {baseMatch.minutoActual ?? 1}&apos;
                 </Text>
@@ -253,10 +260,9 @@ export default function MatchDetailScreen() {
           </View>
 
           <View style={styles.scoreboardRow}>
-            <TouchableOpacity
+            <JuicePressable
               style={styles.heroTeamCol}
               onPress={() => openTeam(baseMatch.local.id)}
-              activeOpacity={0.8}
             >
               <View style={[styles.heroBadge, { backgroundColor: baseMatch.local.color }]}>
                 <Text style={[styles.heroBadgeText, { color: localTextColor }]}>
@@ -267,22 +273,22 @@ export default function MatchDetailScreen() {
                 {baseMatch.local.nombre}
               </Text>
               <Text style={styles.heroTeamSide}>Local</Text>
-            </TouchableOpacity>
+            </JuicePressable>
 
             <View style={styles.heroScoreBox}>
               {showScore ? (
-                <Text style={[styles.heroScore, isLive && { color: colors.status.error }]}>
-                  {localScore} - {awayScore}
-                </Text>
+                <ScorePopText
+                  value={`${localScore} - ${awayScore}`}
+                  style={[styles.heroScore, isLive && { color: colors.status.error }]}
+                />
               ) : (
                 <Text style={styles.heroVs}>VS</Text>
               )}
             </View>
 
-            <TouchableOpacity
+            <JuicePressable
               style={styles.heroTeamCol}
               onPress={() => openTeam(baseMatch.visitante.id)}
-              activeOpacity={0.8}
             >
               <View
                 style={[styles.heroBadge, { backgroundColor: baseMatch.visitante.color }]}
@@ -295,7 +301,7 @@ export default function MatchDetailScreen() {
                 {baseMatch.visitante.nombre}
               </Text>
               <Text style={styles.heroTeamSide}>Visitante</Text>
-            </TouchableOpacity>
+            </JuicePressable>
           </View>
 
           <View style={styles.infoGrid}>
@@ -318,7 +324,10 @@ export default function MatchDetailScreen() {
         <View style={styles.tabsRow}>
           <TouchableOpacity
             style={[styles.tabButton, activeTab === 'eventos' && styles.tabButtonActive]}
-            onPress={() => setActiveTab('eventos')}
+            onPress={() => {
+              selection();
+              setActiveTab('eventos');
+            }}
           >
             <Text
               style={[styles.tabText, activeTab === 'eventos' && styles.tabTextActive]}
@@ -332,7 +341,10 @@ export default function MatchDetailScreen() {
               styles.tabButton,
               activeTab === 'alineaciones' && styles.tabButtonActive,
             ]}
-            onPress={() => setActiveTab('alineaciones')}
+            onPress={() => {
+              selection();
+              setActiveTab('alineaciones');
+            }}
           >
             <Text
               style={[
@@ -348,7 +360,7 @@ export default function MatchDetailScreen() {
         {activeTab === 'eventos' ? (
           baseMatch.eventos.length > 0 ? (
             <View style={styles.eventsList}>
-              {baseMatch.eventos.map(renderEventRow)}
+              {baseMatch.eventos.map((ev, index) => renderEventRow(ev, index))}
             </View>
           ) : (
             <View style={styles.emptyEventsBox}>
@@ -416,14 +428,20 @@ export default function MatchDetailScreen() {
             <View style={styles.stepperRow}>
               <TouchableOpacity
                 style={styles.stepperBtn}
-                onPress={() => setLocalScore((s) => Math.max(0, s - 1))}
+                onPress={() => {
+                  medium();
+                  setLocalScore((s) => Math.max(0, s - 1));
+                }}
               >
                 <Ionicons name="remove" size={18} color={colors.text.primary} />
               </TouchableOpacity>
-              <Text style={styles.stepperVal}>{localScore}</Text>
+              <ScorePopText value={localScore} style={styles.stepperVal} />
               <TouchableOpacity
                 style={styles.stepperBtn}
-                onPress={() => setLocalScore((s) => s + 1)}
+                onPress={() => {
+                  medium();
+                  setLocalScore((s) => s + 1);
+                }}
               >
                 <Ionicons name="add" size={18} color={colors.text.primary} />
               </TouchableOpacity>
@@ -439,14 +457,20 @@ export default function MatchDetailScreen() {
             <View style={styles.stepperRow}>
               <TouchableOpacity
                 style={styles.stepperBtn}
-                onPress={() => setAwayScore((s) => Math.max(0, s - 1))}
+                onPress={() => {
+                  medium();
+                  setAwayScore((s) => Math.max(0, s - 1));
+                }}
               >
                 <Ionicons name="remove" size={18} color={colors.text.primary} />
               </TouchableOpacity>
-              <Text style={styles.stepperVal}>{awayScore}</Text>
+              <ScorePopText value={awayScore} style={styles.stepperVal} />
               <TouchableOpacity
                 style={styles.stepperBtn}
-                onPress={() => setAwayScore((s) => s + 1)}
+                onPress={() => {
+                  medium();
+                  setAwayScore((s) => s + 1);
+                }}
               >
                 <Ionicons name="add" size={18} color={colors.text.primary} />
               </TouchableOpacity>
@@ -454,13 +478,15 @@ export default function MatchDetailScreen() {
           </View>
         </View>
 
-        <TouchableOpacity
+        <JuicePressable
           style={styles.saveActaButton}
-          onPress={() => setEditModalVisible(false)}
-          activeOpacity={0.85}
+          onPress={() => {
+            success();
+            setEditModalVisible(false);
+          }}
         >
           <Text style={styles.saveActaText}>Guardar cambios</Text>
-        </TouchableOpacity>
+        </JuicePressable>
       </GenericModal>
 
       <BottomNav sedeId={sedeId} active="partidos" />

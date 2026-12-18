@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
 
 const STORAGE_PREFIX = '@ligaapp/player_photo:';
 const MAX_DIMENSION = 400;
@@ -45,57 +44,18 @@ export async function removePlayerPhoto(storageKey: string): Promise<void> {
   }
 }
 
-export function usePlayerPhoto(storageKey: string) {
-  const [photoUri, setPhotoUri] = useState<string | null>(() =>
-    memoryCache.get(storageKey) ?? null,
-  );
-  const [loading, setLoading] = useState(!memoryCache.has(storageKey));
+export function getCachedPlayerPhoto(storageKey: string): string | null | undefined {
+  return memoryCache.has(storageKey) ? (memoryCache.get(storageKey) ?? null) : undefined;
+}
 
-  useEffect(() => {
-    let active = true;
-
-    const sync = () => {
-      if (active) {
-        setPhotoUri(memoryCache.get(storageKey) ?? null);
-      }
-    };
-
-    if (!listeners.has(storageKey)) {
-      listeners.set(storageKey, new Set());
-    }
-    listeners.get(storageKey)!.add(sync);
-
-    if (memoryCache.has(storageKey)) {
-      setPhotoUri(memoryCache.get(storageKey) ?? null);
-      setLoading(false);
-    } else {
-      setLoading(true);
-      getPlayerPhoto(storageKey).then((value) => {
-        if (active) {
-          setPhotoUri(value);
-          setLoading(false);
-        }
-      });
-    }
-
-    return () => {
-      active = false;
-      listeners.get(storageKey)?.delete(sync);
-    };
-  }, [storageKey]);
-
-  const setPhoto = useCallback(
-    async (uri: string) => {
-      await savePlayerPhoto(storageKey, uri);
-    },
-    [storageKey],
-  );
-
-  const clearPhoto = useCallback(async () => {
-    await removePlayerPhoto(storageKey);
-  }, [storageKey]);
-
-  return { photoUri, loading, setPhoto, clearPhoto };
+export function subscribePlayerPhoto(storageKey: string, listener: () => void): () => void {
+  if (!listeners.has(storageKey)) {
+    listeners.set(storageKey, new Set());
+  }
+  listeners.get(storageKey)!.add(listener);
+  return () => {
+    listeners.get(storageKey)?.delete(listener);
+  };
 }
 
 /**

@@ -4,6 +4,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fonts } from '../constants/fonts';
+import { useHaptic } from '../hooks/useHaptic';
 import { useTheme } from '../providers/ThemeProvider';
 
 export type NavTab = 'inicio' | 'tabla' | 'liga' | 'equipos' | 'partidos' | 'logros';
@@ -21,6 +22,7 @@ export function BottomNav({ sedeId, active }: { sedeId: string; active: NavTab }
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { selection } = useHaptic();
 
   const routes: Record<NavTab, Href> = {
     inicio: '/(app)/sedes',
@@ -53,7 +55,12 @@ export function BottomNav({ sedeId, active }: { sedeId: string; active: NavTab }
               isActive && [styles.itemActive, { backgroundColor: colors.primary }],
               pressed && styles.pressed,
             ]}
-            onPress={() => !isActive && router.push(routes[tab.id])}
+            onPress={() => {
+              if (!isActive) {
+                selection();
+                router.push(routes[tab.id]);
+              }
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
           >

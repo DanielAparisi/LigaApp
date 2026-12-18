@@ -13,6 +13,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../../../../../components/BottomNav';
+import {
+  JuicePressable,
+  LivePulseDot,
+  StaggerFadeIn,
+} from '../../../../../components/Juice';
 import { AppColors, getContrastTextColor } from '../../../../../constants/colors';
 import { Fonts } from '../../../../../constants/fonts';
 import {
@@ -22,6 +27,7 @@ import {
   SEDE_DIVISIONS,
   SEDE_NAMES,
 } from '../../../../../constants/leagueData';
+import { useHaptic } from '../../../../../hooks/useHaptic';
 import { useTheme } from '../../../../../providers/ThemeProvider';
 
 type StatusFilter = 'todos' | MatchStatus;
@@ -39,6 +45,7 @@ export default function PartidosScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
+  const { selection } = useHaptic();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const sedeName = SEDE_NAMES[sedeId] ?? `Sede ${sedeId}`;
@@ -95,7 +102,7 @@ export default function PartidosScreen() {
     if (match.estado === 'en_vivo') {
       return (
         <View style={[styles.statusBadge, { backgroundColor: colors.status.error }]}>
-          <View style={styles.liveDot} />
+          <LivePulseDot color="#FFFFFF" size={6} />
           <Text style={[styles.statusText, { color: colors.text.onPrimary }]}>
             EN VIVO · {match.minutoActual ?? 1}&apos;
           </Text>
@@ -125,19 +132,25 @@ export default function PartidosScreen() {
     );
   };
 
-  const renderMatchCard = ({ item }: { item: LeagueMatch }) => {
+  const renderMatchCard = ({
+    item,
+    index,
+  }: {
+    item: LeagueMatch;
+    index: number;
+  }) => {
     const localTextColor = getContrastTextColor(item.local.color);
     const awayTextColor = getContrastTextColor(item.visitante.color);
     const isLive = item.estado === 'en_vivo';
     const hasScore = item.golesLocal !== null && item.golesVisitante !== null;
 
     return (
-      <TouchableOpacity
-        style={[styles.matchCard, isLive && styles.matchCardLive]}
-        onPress={() => openMatch(item.id)}
-        activeOpacity={0.82}
-        accessibilityLabel={`${item.local.nombre} contra ${item.visitante.nombre}`}
-      >
+      <StaggerFadeIn index={index}>
+        <JuicePressable
+          style={[styles.matchCard, isLive && styles.matchCardLive]}
+          onPress={() => openMatch(item.id)}
+          accessibilityLabel={`${item.local.nombre} contra ${item.visitante.nombre}`}
+        >
         <View style={styles.cardTop}>
           <Text style={styles.cardMeta}>
             JORNADA {item.jornada} · {item.division}
@@ -193,7 +206,8 @@ export default function PartidosScreen() {
           </View>
           <Ionicons name="chevron-forward" size={16} color={colors.text.secondary} />
         </View>
-      </TouchableOpacity>
+        </JuicePressable>
+      </StaggerFadeIn>
     );
   };
 
@@ -265,7 +279,10 @@ export default function PartidosScreen() {
               <TouchableOpacity
                 key={div}
                 style={[styles.chip, active && styles.chipActive]}
-                onPress={() => setSelectedDivision(div)}
+                onPress={() => {
+                  selection();
+                  setSelectedDivision(div);
+                }}
               >
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>
                   {div}
@@ -286,7 +303,10 @@ export default function PartidosScreen() {
               <TouchableOpacity
                 key={j}
                 style={[styles.subChip, active && styles.subChipActive]}
-                onPress={() => setSelectedJornada(j)}
+                onPress={() => {
+                  selection();
+                  setSelectedJornada(j);
+                }}
               >
                 <Text style={[styles.subChipText, active && styles.subChipTextActive]}>
                   {j}
@@ -307,7 +327,10 @@ export default function PartidosScreen() {
               <TouchableOpacity
                 key={sf.id}
                 style={[styles.subChip, active && styles.subChipActive]}
-                onPress={() => setStatusFilter(sf.id)}
+                onPress={() => {
+                  selection();
+                  setStatusFilter(sf.id);
+                }}
               >
                 <Text style={[styles.subChipText, active && styles.subChipTextActive]}>
                   {sf.label}
